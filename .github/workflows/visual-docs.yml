@@ -32,7 +32,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # npm install runs package code; keep the write token out of git config.
           # create-pull-request authenticates with its own token input.
@@ -68,8 +68,11 @@ jobs:
       # Handed over as a patch: it carries binaries and deletions.
       - name: Save regenerated files
         run: |
-          git add -A -- ':(glob)docs/screenshots/**' 2>/dev/null || true
-          git add -A -- ':(glob)docs/diagrams/*.svg' 2>/dev/null || true
+          # Skip only a pattern that matches nothing; a real git error fails the step.
+          for pattern in ':(glob)docs/screenshots/**' ':(glob)docs/diagrams/*.svg'; do
+            matched=$(git ls-files --cached --others --exclude-standard -- "$pattern")
+            if [ -n "$matched" ]; then git add -A -- "$pattern"; fi
+          done
           git diff --cached --binary --no-renames > "$RUNNER_TEMP/visual-docs.patch"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -108,9 +111,9 @@ jobs:
           if [ -n "$outside" ]; then
             echo "::error::the patch changes paths outside the list: $outside"; exit 1
           fi
-          # Only regular files and deletions: no symlinks or submodules.
-          if git diff --cached --no-renames --raw | awk '$2 !~ /^(100644|100755|000000)$/' | grep -q .; then
-            echo "::error::the patch adds something other than a regular file"; exit 1
+          # Only plain files and deletions: no symlinks, submodules or executables.
+          if git diff --cached --no-renames --raw | awk '$2 !~ /^(100644|000000)$/' | grep -q .; then
+            echo "::error::the patch adds something other than a plain, non-executable file"; exit 1
           fi
 
       - name: Open PR with regenerated visuals
