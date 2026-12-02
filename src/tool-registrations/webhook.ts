@@ -25,7 +25,8 @@ import {
 export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   {
     name: listWebhookSubscriptionsSchema.name,
-    description: "Lists webhook subscriptions. Requires admin role and FERPA authorization.",
+    description:
+      "Lists webhook subscriptions. Requires admin role and FERPA authorization.",
     inputSchema: ListWebhookSubscriptionsInput.shape,
     handler: (args: unknown) =>
       listWebhookSubscriptionsHandler(
@@ -34,7 +35,8 @@ export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   },
   {
     name: getWebhookSubscriptionSchema.name,
-    description: "Returns a single webhook subscription by ID. Requires admin role and FERPA authorization.",
+    description:
+      "Returns a single webhook subscription by ID. Requires admin role and FERPA authorization.",
     inputSchema: GetWebhookSubscriptionInput.shape,
     handler: (args: unknown) =>
       getWebhookSubscriptionHandler(
@@ -43,7 +45,8 @@ export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   },
   {
     name: createWebhookSubscriptionSchema.name,
-    description: "Creates a new webhook subscription. Requires admin role and FERPA authorization.",
+    description:
+      "Creates a new webhook subscription. Requires admin role and FERPA authorization.",
     inputSchema: CreateWebhookSubscriptionInput.shape,
     handler: (args: unknown) =>
       createWebhookSubscriptionHandler(
@@ -52,7 +55,8 @@ export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   },
   {
     name: updateWebhookSubscriptionSchema.name,
-    description: "Updates an existing webhook subscription. Requires admin role and FERPA authorization.",
+    description:
+      "Updates an existing webhook subscription. Requires admin role and FERPA authorization.",
     inputSchema: UpdateWebhookSubscriptionInput.shape,
     handler: (args: unknown) =>
       updateWebhookSubscriptionHandler(
@@ -61,7 +65,8 @@ export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   },
   {
     name: deleteWebhookSubscriptionSchema.name,
-    description: "Deletes a webhook subscription. Requires admin role and FERPA authorization.",
+    description:
+      "Deletes a webhook subscription. Requires admin role and FERPA authorization.",
     inputSchema: DeleteWebhookSubscriptionInput.shape,
     handler: (args: unknown) =>
       deleteWebhookSubscriptionHandler(
