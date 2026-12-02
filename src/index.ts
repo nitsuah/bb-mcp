@@ -594,7 +594,6 @@ function buildServer(): McpServer {
 
 // ── Helper: parse raw HTTP body ───────────────────────────────────────────
 
-
 /**
  * Respond consistently to OIDC failures without disclosing provider details.
  * Provider/JWKS outages are service failures, not invalid bearer credentials.
