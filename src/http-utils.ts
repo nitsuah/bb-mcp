@@ -1,9 +1,12 @@
-import http from "http";
-
 /**
  * HTTP utility functions for the MCP server.
+ *
  * @packageDocumentation
+ *
+ * @module
+ * @export
  */
+import http from "http";
 
 /**
  * Splits text into chunks of a maximum size.
