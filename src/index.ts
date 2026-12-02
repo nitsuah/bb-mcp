@@ -53,6 +53,7 @@ import {
 import { runWithVerifiedIdentity } from "./request-identity.js";
 import { readCourseResource } from "./course-resource.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { chunkText, writeSseEvent, isTruthy } from "./http-utils.js";
 
 // ── Tool imports ─────────────────────────────────────────────────────────
 
@@ -592,35 +593,6 @@ function buildServer(): McpServer {
 }
 
 // ── Helper: parse raw HTTP body ───────────────────────────────────────────
-
-function chunkText(text: string, maxChunkSize = 600): string[] {
-  if (!text) {
-    return [""];
-  }
-
-  const chunks: string[] = [];
-  for (let index = 0; index < text.length; index += maxChunkSize) {
-    chunks.push(text.slice(index, index + maxChunkSize));
-  }
-  return chunks;
-}
-
-function writeSseEvent(
-  res: http.ServerResponse,
-  event: string,
-  payload: Record<string, unknown>,
-): void {
-  res.write(`event: ${event}\n`);
-  res.write(`data: ${JSON.stringify(payload)}\n\n`);
-}
-
-function isTruthy(value: string | null): boolean {
-  if (!value) {
-    return false;
-  }
-
-  return ["1", "true", "yes", "on"].includes(value.toLowerCase());
-}
 
 /**
  * Respond consistently to OIDC failures without disclosing provider details.
