@@ -1,4 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import type {
+  CreateAssignmentInput,
+  CreateGradeColumnInput,
+  UpdateGradeInput,
+  DeleteGradeInput,
+  ExemptGradeInput,
+  GetGradeColumnInput,
+} from "../src/tools/grade-writeback.js";
 
 beforeAll(() => {
   process.env.BB_CLIENT_ID ??= "test-client-id";
@@ -9,7 +18,9 @@ vi.mock("../src/bb-client.js", () => ({ bbClient: {} }));
 
 // The real schemas and inputs, with only the handlers replaced.
 vi.mock("../src/tools/grade-writeback.js", async (importOriginal) => {
-  const real = await importOriginal<Record<string, unknown>>();
+  const real = await importOriginal<
+    Record<string, unknown>
+  >();
   return Object.fromEntries(
     Object.entries(real).map(([key, value]) => [
       key,
@@ -28,14 +39,37 @@ const TOOLS = [
   ["get_grade_column", "GetGradeColumn"],
 ] as const;
 
-async function load() {
+interface GradeWritebackTools {
+  createAssignmentSchema: { description: string };
+  CreateAssignmentInput: { shape: z.ZodObject<any> };
+  createAssignmentHandler: (args: z.infer<typeof CreateAssignmentInput>) => Promise<unknown>;
+  createGradeColumnSchema: { description: string };
+  CreateGradeColumnInput: { shape: z.ZodObject<any> };
+  createGradeColumnHandler: (args: z.infer<typeof CreateGradeColumnInput>) => Promise<unknown>;
+  updateGradeSchema: { description: string };
+  UpdateGradeInput: { shape: z.ZodObject<any> };
+  updateGradeHandler: (args: z.infer<typeof UpdateGradeInput>) => Promise<unknown>;
+  deleteGradeSchema: { description: string };
+  DeleteGradeInput: { shape: z.ZodObject<any> };
+  deleteGradeHandler: (args: z.infer<typeof DeleteGradeInput>) => Promise<unknown>;
+  exemptGradeSchema: { description: string };
+  ExemptGradeInput: { shape: z.ZodObject<any> };
+  exemptGradeHandler: (args: z.infer<typeof ExemptGradeInput>) => Promise<unknown>;
+  getGradeColumnSchema: { description: string };
+  GetGradeColumnInput: { shape: z.ZodObject<any> };
+  getGradeColumnHandler: (args: z.infer<typeof GetGradeColumnInput>) => Promise<unknown>;
+}
+
+interface LoadResult {
+  registrations: { name: string; description: string; inputSchema: unknown; handler: (args: unknown) => Promise<unknown> }[];
+  tools: GradeWritebackTools;
+}
+
+async function load(): Promise<LoadResult> {
   const { GRADE_WRITEBACK_TOOL_REGISTRATIONS } = await import(
     "../src/tool-registrations/grade-writeback.js"
   );
-  const tools = (await import("../src/tools/grade-writeback.js")) as Record<
-    string,
-    any
-  >;
+  const tools = (await import("../src/tools/grade-writeback.js")) as GradeWritebackTools;
   return { registrations: GRADE_WRITEBACK_TOOL_REGISTRATIONS, tools };
 }
 
