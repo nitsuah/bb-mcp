@@ -29,14 +29,39 @@ const TOOLS = [
   ["draft_announcement", "DraftAnnouncement"],
 ] as const;
 
-async function load() {
+// Type for the instructor tools module exports
+interface InstructorToolsModule {
+  ListRosterSchema: { description: string };
+  ListRosterInput: { shape: unknown };
+  listRosterHandler: (args: { requested_by: string }) => string;
+  GetGradesSchema: { description: string };
+  GetGradesInput: { shape: unknown };
+  getGradesHandler: (args: { requested_by: string }) => string;
+  GetSubmissionStatusSchema: { description: string };
+  GetSubmissionStatusInput: { shape: unknown };
+  getSubmissionStatusHandler: (args: { requested_by: string }) => string;
+  GetGradeDistributionSchema: { description: string };
+  GetGradeDistributionInput: { shape: unknown };
+  getGradeDistributionHandler: (args: { requested_by: string }) => string;
+  GetDiscussionSummarySchema: { description: string };
+  GetDiscussionSummaryInput: { shape: unknown };
+  getDiscussionSummaryHandler: (args: { requested_by: string }) => string;
+  GetAtRiskStudentsSchema: { description: string };
+  GetAtRiskStudentsInput: { shape: unknown };
+  getAtRiskStudentsHandler: (args: { requested_by: string }) => string;
+  DraftAnnouncementSchema: { description: string };
+  DraftAnnouncementInput: { shape: unknown };
+  draftAnnouncementHandler: (args: { requested_by: string }) => string;
+}
+
+async function load(): Promise<{
+  registrations: Array<{ name: string; description: string; inputSchema: unknown; handler: (args: { requested_by: string }) => string }>;
+  tools: InstructorToolsModule;
+}> {
   const { INSTRUCTOR_TOOL_REGISTRATIONS } = await import(
     "../src/tool-registrations/instructor.js"
   );
-  const tools = (await import("../src/tools/instructor.js")) as Record<
-    string,
-    any
-  >;
+  const tools = (await import("../src/tools/instructor.js")) as InstructorToolsModule;
   return { registrations: INSTRUCTOR_TOOL_REGISTRATIONS, tools };
 }
 
