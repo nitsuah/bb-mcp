@@ -180,7 +180,7 @@ import {
   getGradeColumnSchema,
 } from "./tools/grade-writeback.js";
 
-import { ToolRegistration } from "./tool-registrations/types.js";
+import type { ToolRegistration } from "./tool-registrations/types.js";
 import { WEBHOOK_TOOL_REGISTRATIONS } from "./tool-registrations/webhook.js";
 
 // ── MCP Server setup ──────────────────────────────────────────────────────

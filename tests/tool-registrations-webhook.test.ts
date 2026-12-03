@@ -1,36 +1,69 @@
-import { describe, expect, vi } from 'vitest'
-import { WEBHOOK_TOOL_REGISTRATIONS } from '../../src/tool-registrations/webhook.js'
-import { getWebhookSubscriptionHandler } from '../../src/tools/webhook-tools.ts'
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock('../../src/tools/webhook-tools.ts')
+beforeAll(() => {
+  process.env.BB_CLIENT_ID ??= "test-client-id";
+  process.env.BB_CLIENT_SECRET ??= "test-client-secret";
+});
 
-describe('WEBHOOK_TOOL_REGISTRATIONS', () => {
-  const expected = [
-    { name: 'list_webhook_subscriptions', description: 'Lists webhook subscriptions. Requires admin role and FERPA authorization.', inputSchema: expect.any(Object), handler: expect.any(Function) },
-    { name: 'get_webhook_subscription', description: 'Returns a single webhook subscription by ID. Requires admin role and FERPA authorization.', inputSchema: expect.any(Object), handler: expect.any(Function) },
-    { name: 'create_webhook_subscription', description: 'Creates a new webhook subscription. Requires admin role and FERPA authorization.', inputSchema: expect.any(Object), handler: expect.any(Function) },
-    { name: 'update_webhook_subscription', description: 'Updates an existing webhook subscription. Requires admin role and FERPA authorization.', inputSchema: expect.any(Object), handler: expect.any(Function) },
-    { name: 'delete_webhook_subscription', description: 'Deletes a webhook subscription. Requires admin role and FERPA authorization.', inputSchema: expect.any(Object), handler: expect.any(Function) }
-  ]
+vi.mock("../src/bb-client.js", () => ({ bbClient: {} }));
 
-  it('exports the correct ordered tool names and descriptions', () => {
-    WEBHOOK_TOOL_REGISTRATIONS.forEach((reg, i) => {
-      expect(reg.name).toBe(expected[i].name)
-      expect(reg.description).toBe(expected[i].description)
-      expect(reg.inputSchema).toBeDefined()
-      expect(typeof reg.handler).toBe('function')
-    })
-  })
+// The real schemas and inputs, with only the handlers replaced.
+vi.mock("../src/tools/webhook-tools.js", async (importOriginal) => {
+  const real = await importOriginal<Record<string, unknown>>();
+  return Object.fromEntries(
+    Object.entries(real).map(([key, value]) => [
+      key,
+      key.endsWith("Handler") ? vi.fn(() => `${key} result`) : value,
+    ]),
+  );
+});
 
-  it('each handler delegates to the matching handler in src/tools/webhook-tools.ts', () => {
-    const mockHandler = vi.fn()
-    ;(getWebhookSubscriptionHandler as any).mockImplementation(() => mockHandler)
+// Recorded from src/index.ts before the move: the order, and which schema, input and handler belong together.
+const TOOLS = [
+  ["list_webhook_subscriptions", "ListWebhookSubscriptions"],
+  ["get_webhook_subscription", "GetWebhookSubscription"],
+  ["create_webhook_subscription", "CreateWebhookSubscription"],
+  ["update_webhook_subscription", "UpdateWebhookSubscription"],
+  ["delete_webhook_subscription", "DeleteWebhookSubscription"],
+] as const;
 
-    WEBHOOK_TOOL_REGISTRATIONS.forEach(reg => {
-      if (reg.name === 'get_webhook_subscription') {
-        reg.handler({})()
-        expect(mockHandler).toHaveBeenCalled()
-      }
-    })
-  })
-})
+async function load() {
+  const { WEBHOOK_TOOL_REGISTRATIONS } = await import(
+    "../src/tool-registrations/webhook.js"
+  );
+  const tools = (await import("../src/tools/webhook-tools.js")) as Record<
+    string,
+    any
+  >;
+  return { registrations: WEBHOOK_TOOL_REGISTRATIONS, tools };
+}
+
+describe("WEBHOOK_TOOL_REGISTRATIONS", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("lists the five tools in their original order", async () => {
+    const { registrations } = await load();
+    expect(registrations.map((tool) => tool.name)).toEqual(
+      TOOLS.map(([name]) => name),
+    );
+  });
+
+  it.each(TOOLS)(
+    "%s uses its own schema, input and handler",
+    async (name, base) => {
+      const { registrations, tools } = await load();
+      const camel = base[0].toLowerCase() + base.slice(1);
+      const tool = registrations.find((entry) => entry.name === name)!;
+
+      expect(tool.description).toBe(tools[`${camel}Schema`].description);
+      expect(tool.description).toMatch(/Requires admin role/);
+      expect(tool.inputSchema).toBe(tools[`${base}Input`].shape);
+
+      const args = { requested_by: name };
+      expect(tool.handler(args)).toBe(`${camel}Handler result`);
+      expect(tools[`${camel}Handler`]).toHaveBeenCalledExactlyOnceWith(args);
+    },
+  );
+});

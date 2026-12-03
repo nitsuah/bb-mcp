@@ -1,32 +1,28 @@
-/**
- * Webhook tool registrations.
- * Extracted from src/index.ts to reduce file size.
- */
+/** Registrations for the webhook subscription tools, in the order index.ts lists them. */
 
-import { ToolRegistration } from "./types.js";
+import type { ToolRegistration } from "./types.js";
 import {
-  listWebhookSubscriptionsSchema,
-  listWebhookSubscriptionsHandler,
   ListWebhookSubscriptionsInput,
-  getWebhookSubscriptionSchema,
-  getWebhookSubscriptionHandler,
+  listWebhookSubscriptionsHandler,
+  listWebhookSubscriptionsSchema,
   GetWebhookSubscriptionInput,
-  createWebhookSubscriptionSchema,
-  createWebhookSubscriptionHandler,
+  getWebhookSubscriptionHandler,
+  getWebhookSubscriptionSchema,
   CreateWebhookSubscriptionInput,
-  updateWebhookSubscriptionSchema,
-  updateWebhookSubscriptionHandler,
+  createWebhookSubscriptionHandler,
+  createWebhookSubscriptionSchema,
   UpdateWebhookSubscriptionInput,
-  deleteWebhookSubscriptionSchema,
-  deleteWebhookSubscriptionHandler,
+  updateWebhookSubscriptionHandler,
+  updateWebhookSubscriptionSchema,
   DeleteWebhookSubscriptionInput,
+  deleteWebhookSubscriptionHandler,
+  deleteWebhookSubscriptionSchema,
 } from "../tools/webhook-tools.js";
 
 export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   {
     name: listWebhookSubscriptionsSchema.name,
-    description:
-      "Lists webhook subscriptions. Requires admin role and FERPA authorization.",
+    description: listWebhookSubscriptionsSchema.description,
     inputSchema: ListWebhookSubscriptionsInput.shape,
     handler: (args: unknown) =>
       listWebhookSubscriptionsHandler(
@@ -35,8 +31,7 @@ export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   },
   {
     name: getWebhookSubscriptionSchema.name,
-    description:
-      "Returns a single webhook subscription by ID. Requires admin role and FERPA authorization.",
+    description: getWebhookSubscriptionSchema.description,
     inputSchema: GetWebhookSubscriptionInput.shape,
     handler: (args: unknown) =>
       getWebhookSubscriptionHandler(
@@ -45,8 +40,7 @@ export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   },
   {
     name: createWebhookSubscriptionSchema.name,
-    description:
-      "Creates a new webhook subscription. Requires admin role and FERPA authorization.",
+    description: createWebhookSubscriptionSchema.description,
     inputSchema: CreateWebhookSubscriptionInput.shape,
     handler: (args: unknown) =>
       createWebhookSubscriptionHandler(
@@ -55,8 +49,7 @@ export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   },
   {
     name: updateWebhookSubscriptionSchema.name,
-    description:
-      "Updates an existing webhook subscription. Requires admin role and FERPA authorization.",
+    description: updateWebhookSubscriptionSchema.description,
     inputSchema: UpdateWebhookSubscriptionInput.shape,
     handler: (args: unknown) =>
       updateWebhookSubscriptionHandler(
@@ -65,8 +58,7 @@ export const WEBHOOK_TOOL_REGISTRATIONS: ToolRegistration[] = [
   },
   {
     name: deleteWebhookSubscriptionSchema.name,
-    description:
-      "Deletes a webhook subscription. Requires admin role and FERPA authorization.",
+    description: deleteWebhookSubscriptionSchema.description,
     inputSchema: DeleteWebhookSubscriptionInput.shape,
     handler: (args: unknown) =>
       deleteWebhookSubscriptionHandler(
