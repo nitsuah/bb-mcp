@@ -96,9 +96,7 @@ function validateManifest(raw: unknown): ProviderManifest {
     throw new Error("Manifest response is not an object");
   }
 
-  if (
-    !hasStrings(raw, ["$schema", "version", "name", "description"])
-  ) {
+  if (!hasStrings(raw, ["$schema", "version", "name", "description"])) {
     throw new Error(
       "Manifest must include string $schema, version, name, and description fields",
     );
