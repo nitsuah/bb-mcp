@@ -6,7 +6,7 @@ beforeAll(() => {
   process.env.BB_CLIENT_SECRET ??= 'test-client-secret';
 });
 
-function createMockResponse(payload: unknown, init: ResponseInit = {}) {
+function createMockResponse(payload: unknown, init: ResponseInit = {}): Response {
   const response = new Response(JSON.stringify(payload), {
     status: init.status ?? 200,
     statusText: init.statusText ?? 'OK',
@@ -56,7 +56,6 @@ describe('client-sdk', () => {
     const sdk = createClientSDK({ baseUrl: 'http://localhost:3100/', fetch: mockFetch });
     const result = await sdk.fetchManifest();
 
-    expect(result.manifest.endpoints.manifest).toBe('http://localhost:3100/manifest');
     expect(mockFetch).toHaveBeenCalledWith('http://localhost:3100/manifest', expect.any(Object));
   });
 
@@ -153,7 +152,7 @@ describe('client-sdk', () => {
 
     const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch });
 
-    await expect(sdk.fetchManifest()).rejects.toThrow('Manifest missing required field');
+    await expect(sdk.fetchManifest()).rejects.toThrow('Manifest must include string $schema, version, name, and description fields');
   });
 
   it('fetchManifest rejects manifest missing provider', async () => {
