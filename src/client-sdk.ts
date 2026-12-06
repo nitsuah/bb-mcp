@@ -42,7 +42,9 @@ export function createClientSDK(options: ClientSDKOptions): ClientSDK {
   async function fetchManifest(): Promise<FetchManifestResult> {
     const url = `${normalizedBaseUrl}/manifest`;
     const controller = new AbortController();
-    const timeoutId = setTimeout((): void => { controller.abort(); }, timeoutMs);
+    const timeoutId = setTimeout((): void => {
+      controller.abort();
+    }, timeoutMs);
 
     try {
       const response = await fetchImpl(url, {
@@ -94,8 +96,12 @@ function validateManifest(raw: unknown): ProviderManifest {
     throw new Error("Manifest response is not an object");
   }
 
-  if (!hasStrings(raw, ["$schema", "version", "name", "description"])) {
-    throw new Error("Manifest must include string $schema, version, name, and description fields");
+  if (
+    !hasStrings(raw, ["$schema", "version", "name", "description"])
+  ) {
+    throw new Error(
+      "Manifest must include string $schema, version, name, and description fields",
+    );
   }
 
   const provider = raw.provider;
@@ -104,43 +110,85 @@ function validateManifest(raw: unknown): ProviderManifest {
   }
 
   const endpoints = raw.endpoints;
-  if (!isRecord(endpoints) || !hasStrings(endpoints, ["manifest", "mcp", "oauthAuthorize", "oauthCallback"])) {
-    throw new Error("Manifest endpoints must include manifest, mcp, oauthAuthorize, and oauthCallback strings");
+  if (
+    !isRecord(endpoints) ||
+    !hasStrings(endpoints, [
+      "manifest",
+      "mcp",
+      "oauthAuthorize",
+      "oauthCallback",
+    ])
+  ) {
+    throw new Error(
+      "Manifest endpoints must include manifest, mcp, oauthAuthorize, and oauthCallback strings",
+    );
   }
 
   const capabilities = raw.capabilities;
-  if (!isRecord(capabilities) || !isRecord(capabilities.transports) || !isRecord(capabilities.auth)) {
-    throw new Error("Manifest capabilities must include transports and auth objects");
+  if (
+    !isRecord(capabilities) ||
+    !isRecord(capabilities.transports) ||
+    !isRecord(capabilities.auth)
+  ) {
+    throw new Error(
+      "Manifest capabilities must include transports and auth objects",
+    );
   }
+
   const transports = capabilities.transports;
   const streamableHttp = transports.streamableHttp;
-  if (typeof transports.stdio !== "boolean" || !isRecord(streamableHttp)
-    || typeof streamableHttp.enabled !== "boolean" || typeof streamableHttp.endpoint !== "string") {
+  if (
+    typeof transports.stdio !== "boolean" ||
+    !isRecord(streamableHttp) ||
+    typeof streamableHttp.enabled !== "boolean" ||
+    typeof streamableHttp.endpoint !== "string"
+  ) {
     throw new Error("Manifest capabilities.transports has an invalid shape");
   }
+
   const auth = capabilities.auth;
   const authorizationCode = auth.authorizationCode;
-  if (typeof auth.callerIdentity !== "boolean" || !isRecord(authorizationCode)
-    || typeof authorizationCode.enabled !== "boolean"
-    || typeof authorizationCode.authorizeEndpoint !== "string"
-    || typeof authorizationCode.callbackEndpoint !== "string") {
+  if (
+    typeof auth.callerIdentity !== "boolean" ||
+    !isRecord(authorizationCode) ||
+    typeof authorizationCode.enabled !== "boolean" ||
+    typeof authorizationCode.authorizeEndpoint !== "string" ||
+    typeof authorizationCode.callbackEndpoint !== "string"
+  ) {
     throw new Error("Manifest capabilities.auth has an invalid shape");
   }
 
-  if (!Array.isArray(raw.tools) || !raw.tools.every((tool) => isRecord(tool)
-    && hasStrings(tool, ["name", "description"])
-    && isRecord(tool.inputSchema) && Array.isArray(tool.roles)
-    && tool.roles.every((role) => typeof role === "string")
-    && isRecord(tool.outputSchema))) {
+  if (
+    !Array.isArray(raw.tools) ||
+    !raw.tools.every(
+      (tool) =>
+        isRecord(tool) &&
+        hasStrings(tool, ["name", "description"]) &&
+        isRecord(tool.inputSchema) &&
+        Array.isArray(tool.roles) &&
+        tool.roles.every((role) => typeof role === "string") &&
+        isRecord(tool.outputSchema),
+    )
+  ) {
     throw new Error("Manifest tools must be valid tool entries");
   }
 
-  if (!Array.isArray(raw.resources) || !raw.resources.every((resource) => isRecord(resource)
-    && hasStrings(resource, ["name", "uriTemplate", "description", "mimeType"]))) {
+  if (
+    !Array.isArray(raw.resources) ||
+    !raw.resources.every(
+      (resource) =>
+        isRecord(resource) &&
+        hasStrings(resource, [
+          "name",
+          "uriTemplate",
+          "description",
+          "mimeType",
+        ]),
+    )
+  ) {
     throw new Error("Manifest resources must be valid resource entries");
   }
 
   return raw as unknown as ProviderManifest;
 }
-
 export type { ProviderManifest } from "./manifest.js";
