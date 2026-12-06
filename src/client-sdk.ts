@@ -55,10 +55,11 @@ export function createClientSDK(options: ClientSDKOptions): ClientSDK {
         );
       }
 
-      const raw = (await response.json()) as unknown;
+      const rawText = await response.text();
+      const raw = JSON.parse(rawText) as unknown;
       const manifest = validateManifest(raw);
 
-      return { manifest, rawResponse: response };
+      return { manifest, rawResponse: new Response(rawText, response) };
     } finally {
       clearTimeout(timeoutId);
     }
