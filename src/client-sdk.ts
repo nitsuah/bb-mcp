@@ -33,7 +33,11 @@ export interface ClientSDK {
 export function createClientSDK(options: ClientSDKOptions): ClientSDK {
   const { baseUrl, fetch: fetchImpl = fetch, timeoutMs = 10_000 } = options;
 
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {\n    throw new RangeError("timeoutMs must be a positive finite number");\n  }\n\n  const normalizedBaseUrl = baseUrl.replace(/\/$/, "");
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new RangeError("timeoutMs must be a positive finite number");
+  }
+
+  const normalizedBaseUrl = baseUrl.replace(/\/$/, "");
 
   async function fetchManifest(): Promise<FetchManifestResult> {
     const url = `${normalizedBaseUrl}/manifest`;
@@ -59,7 +63,14 @@ export function createClientSDK(options: ClientSDKOptions): ClientSDK {
       const raw = JSON.parse(rawText) as unknown;
       const manifest = validateManifest(raw);
 
-      return {\n        manifest,\n        rawResponse: new Response(rawText, {\n          status: response.status,\n          statusText: response.statusText,\n          headers: response.headers,\n        }),\n      };
+      return {
+        manifest,
+        rawResponse: new Response(rawText, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        }),
+      };
     } finally {
       clearTimeout(timeoutId);
     }
