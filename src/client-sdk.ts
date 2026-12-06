@@ -21,12 +21,16 @@ export interface FetchManifestResult {
   rawResponse: Response;
 }
 
+export interface ClientSDK {
+  fetchManifest(): Promise<FetchManifestResult>;
+}
+
 /**
  * Creates a client SDK instance.
  * @param options Configuration options
  * @returns Client SDK with manifest fetching capabilities
  */
-export function createClientSDK(options: ClientSDKOptions) {
+export function createClientSDK(options: ClientSDKOptions): ClientSDK {
   const { baseUrl, fetch: fetchImpl = fetch, timeoutMs = 10_000 } = options;
 
   const normalizedBaseUrl = baseUrl.replace(/\/$/, "");
@@ -51,7 +55,8 @@ export function createClientSDK(options: ClientSDKOptions) {
         );
       }
 
-      const manifest = (await response.json()) as ProviderManifest;
+      const raw = (await response.json()) as unknown;
+      const manifest = validateManifest(raw);
 
       return { manifest, rawResponse: response };
     } finally {
@@ -62,6 +67,48 @@ export function createClientSDK(options: ClientSDKOptions) {
   return {
     fetchManifest,
   };
+}
+
+function validateManifest(raw: unknown): ProviderManifest {
+  if (raw === null || typeof raw !== "object") {
+    throw new Error("Manifest response is not an object");
+  }
+
+  const obj = raw as Record<string, unknown>;
+
+  const requiredFields: (keyof ProviderManifest)[] = [
+    "$schema",
+    "version",
+    "name",
+    "description",
+    "provider",
+    "endpoints",
+    "capabilities",
+    "tools",
+    "resources",
+  ];
+
+  for (const field of requiredFields) {
+    if (!(field in obj)) {
+      throw new Error(`Manifest missing required field: ${field}`);
+    }
+  }
+
+  const provider = obj.provider as Record<string, unknown> | undefined;
+  if (
+    !provider ||
+    typeof provider.id !== "string" ||
+    typeof provider.name !== "string"
+  ) {
+    throw new Error("Manifest provider must have id and name strings");
+  }
+
+  const endpoints = obj.endpoints as Record<string, unknown> | undefined;
+  if (!endpoints) {
+    throw new Error("Manifest endpoints is required");
+  }
+
+  return raw as ProviderManifest;
 }
 
 export type { ProviderManifest } from "./manifest.js";

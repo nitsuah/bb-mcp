@@ -1,24 +1,44 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { ProviderManifest } from '../src/manifest.js';
 
 beforeAll(() => {
   process.env.BB_CLIENT_ID ??= 'test-client-id';
   process.env.BB_CLIENT_SECRET ??= 'test-client-secret';
 });
 
-function createMockResponse(overrides: Partial<Response> = {}) {
-  const response = new Response(JSON.stringify(overrides.body ?? {}), {
-    status: overrides.status ?? 200,
-    statusText: overrides.statusText ?? 'OK',
-    headers: { 'content-type': 'application/json' },
+function createMockResponse(payload: unknown, init: ResponseInit = {}) {
+  const response = new Response(JSON.stringify(payload), {
+    status: init.status ?? 200,
+    statusText: init.statusText ?? 'OK',
+    headers: { 'content-type': 'application/json', ...init.headers },
   });
   return response;
 }
 
+const validManifest: ProviderManifest = {
+  $schema: 'http://modelcontextprotocol.io/schema/manifest.json',
+  version: '1.0.0',
+  name: 'test',
+  description: 'Test manifest',
+  provider: { id: 'test-provider', name: 'Test Provider' },
+  endpoints: {
+    manifest: 'http://localhost:3100/manifest',
+    mcp: '',
+    oauthAuthorize: '',
+    oauthCallback: '',
+  },
+  capabilities: {
+    transports: { stdio: true, streamableHttp: { enabled: true, endpoint: '' } },
+    auth: { callerIdentity: true, authorizationCode: { enabled: true, authorizeEndpoint: '', callbackEndpoint: '' } },
+  },
+  tools: [],
+  resources: [],
+};
+
 describe('client-sdk', () => {
   it('fetchManifest returns manifest and rawResponse', async () => {
     const { createClientSDK } = await import('../src/client-sdk.js');
-    const manifestData = { version: '1.0.0', name: 'test', endpoints: { manifest: 'http://localhost:3100/manifest', mcp: '', oauthAuthorize: '', oauthCallback: '' }, provider: { id: '', name: '' }, capabilities: { transports: { stdio: true, streamableHttp: { enabled: true, endpoint: '' } }, auth: { callerIdentity: true, authorizationCode: { enabled: true, authorizeEndpoint: '', callbackEndpoint: '' } } }, tools: [], resources: [] };
-    const mockFetch = vi.fn().mockResolvedValue(createMockResponse({ body: manifestData }));
+    const mockFetch = vi.fn().mockResolvedValue(createMockResponse(validManifest));
 
     const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch });
     const result = await sdk.fetchManifest();
@@ -30,8 +50,7 @@ describe('client-sdk', () => {
 
   it('fetchManifest normalizes trailing slash in baseUrl', async () => {
     const { createClientSDK } = await import('../src/client-sdk.js');
-    const manifestData = { version: '1.0.0', name: 'test', endpoints: { manifest: 'http://localhost:3100/manifest', mcp: '', oauthAuthorize: '', oauthCallback: '' }, provider: { id: '', name: '' }, capabilities: { transports: { stdio: true, streamableHttp: { enabled: true, endpoint: '' } }, auth: { callerIdentity: true, authorizationCode: { enabled: true, authorizeEndpoint: '', callbackEndpoint: '' } } }, tools: [], resources: [] };
-    const mockFetch = vi.fn().mockResolvedValue(createMockResponse({ body: manifestData }));
+    const mockFetch = vi.fn().mockResolvedValue(createMockResponse(validManifest));
 
     const sdk = createClientSDK({ baseUrl: 'http://localhost:3100/', fetch: mockFetch });
     const result = await sdk.fetchManifest();
@@ -42,8 +61,7 @@ describe('client-sdk', () => {
 
   it('fetchManifest uses custom fetch implementation', async () => {
     const { createClientSDK } = await import('../src/client-sdk.js');
-    const manifestData = { version: '1.0.0', name: 'test', endpoints: { manifest: 'http://localhost:3100/manifest', mcp: '', oauthAuthorize: '', oauthCallback: '' }, provider: { id: '', name: '' }, capabilities: { transports: { stdio: true, streamableHttp: { enabled: true, endpoint: '' } }, auth: { callerIdentity: true, authorizationCode: { enabled: true, authorizeEndpoint: '', callbackEndpoint: '' } } }, tools: [], resources: [] };
-    const customFetch = vi.fn().mockResolvedValue(createMockResponse({ body: manifestData }));
+    const customFetch = vi.fn().mockResolvedValue(createMockResponse(validManifest));
 
     const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: customFetch });
     await sdk.fetchManifest();
@@ -53,7 +71,7 @@ describe('client-sdk', () => {
 
   it('fetchManifest throws on 404', async () => {
     const { createClientSDK } = await import('../src/client-sdk.js');
-    const mockFetch = vi.fn().mockResolvedValue(createMockResponse({ status: 404, statusText: 'Not Found' }));
+    const mockFetch = vi.fn().mockResolvedValue(createMockResponse({}, { status: 404, statusText: 'Not Found' }));
 
     const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch });
 
@@ -71,22 +89,54 @@ describe('client-sdk', () => {
 
   it('fetchManifest throws on timeout', async () => {
     const { createClientSDK } = await import('../src/client-sdk.js');
-    const mockFetch = vi.fn().mockImplementation(() => new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('The operation was aborted.')), 100);
-    }));
+
+    let abortSignal: AbortSignal | null = null;
+    const mockFetch = vi.fn().mockImplementation((_url: string, options?: RequestInit) => {
+      abortSignal = options?.signal as AbortSignal | null;
+      return new Promise<never>((_, reject) => {
+        if (abortSignal?.aborted) {
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+          return;
+        }
+        const handler = () => {
+          abortSignal?.removeEventListener('abort', handler);
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        };
+        abortSignal?.addEventListener('abort', handler);
+      });
+    });
 
     const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch, timeoutMs: 50 });
 
-    await expect(sdk.fetchManifest()).rejects.toThrow();
+    await expect(sdk.fetchManifest()).rejects.toThrow('The operation was aborted.');
+    expect(abortSignal?.aborted).toBe(true);
   });
 
-  it('ProviderManifest type matches manifest.ts', async () => {
-    // Type-only export - verify it compiles by importing both
-    await import('../src/client-sdk.js');
-    await import('../src/manifest.js');
+  it('fetchManifest rejects malformed manifest (null)', async () => {
+    const { createClientSDK } = await import('../src/client-sdk.js');
+    const mockFetch = vi.fn().mockResolvedValue(createMockResponse(null));
 
-    // Both types are re-exported from the same source, so they're identical
-    // This test passes if the import succeeds (compile-time check)
-    expect(true).toBe(true);
+    const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch });
+
+    await expect(sdk.fetchManifest()).rejects.toThrow('Manifest response is not an object');
+  });
+
+  it('fetchManifest rejects malformed manifest (empty object)', async () => {
+    const { createClientSDK } = await import('../src/client-sdk.js');
+    const mockFetch = vi.fn().mockResolvedValue(createMockResponse({}));
+
+    const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch });
+
+    await expect(sdk.fetchManifest()).rejects.toThrow('Manifest missing required field');
+  });
+
+  it('fetchManifest rejects manifest missing provider', async () => {
+    const { createClientSDK } = await import('../src/client-sdk.js');
+    const invalidManifest = { ...validManifest, provider: null };
+    const mockFetch = vi.fn().mockResolvedValue(createMockResponse(invalidManifest));
+
+    const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch });
+
+    await expect(sdk.fetchManifest()).rejects.toThrow('Manifest provider must have id and name strings');
   });
 });
