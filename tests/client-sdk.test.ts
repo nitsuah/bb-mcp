@@ -43,8 +43,9 @@ describe('client-sdk', () => {
     const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch });
     const result = await sdk.fetchManifest();
 
-    expect(result.manifest).toBeDefined();
+    expect(result.manifest).toEqual(validManifest);
     expect(result.rawResponse).toBeInstanceOf(Response);
+    expect(await result.rawResponse.json()).toEqual(validManifest);
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
@@ -67,6 +68,31 @@ describe('client-sdk', () => {
     await sdk.fetchManifest();
 
     expect(customFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects manifests with malformed nested capabilities', async () => {
+    const { createClientSDK } = await import('../src/client-sdk.js');
+    const invalidManifest = {
+      ...validManifest,
+      capabilities: { ...validManifest.capabilities, transports: { stdio: true, streamableHttp: null } },
+    };
+    const mockFetch = vi.fn().mockResolvedValue(createMockResponse(invalidManifest));
+    const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch });
+    await expect(sdk.fetchManifest()).rejects.toThrow('Manifest capabilities.transports has an invalid shape');
+  });
+
+  it('rejects malformed tool and resource entries', async () => {
+    const { createClientSDK } = await import('../src/client-sdk.js');
+    const invalidManifest = { ...validManifest, tools: [{}] };
+    const mockFetch = vi.fn().mockResolvedValue(createMockResponse(invalidManifest));
+    const sdk = createClientSDK({ baseUrl: 'http://localhost:3100', fetch: mockFetch });
+    await expect(sdk.fetchManifest()).rejects.toThrow('Manifest tools must be valid tool entries');
+  });
+
+  it('requires a positive finite timeout', async () => {
+    const { createClientSDK } = await import('../src/client-sdk.js');
+    expect(() => createClientSDK({ baseUrl: 'http://localhost:3100', timeoutMs: 0 })).toThrow(RangeError);
+    expect(() => createClientSDK({ baseUrl: 'http://localhost:3100', timeoutMs: -1 })).toThrow('timeoutMs must be a positive finite number');
   });
 
   it('fetchManifest throws on 404', async () => {
