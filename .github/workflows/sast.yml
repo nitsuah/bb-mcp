@@ -1,0 +1,14 @@
+name: SAST
+
+on:
+  pull_request:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sast:
+    uses: nitsuah/.github/.github/workflows/sast.yml@837a893f3cd813dc4c996c71a17a1389cc5a54f9 # pinned reusable workflow
