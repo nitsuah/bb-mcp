@@ -66,6 +66,28 @@ jobs:
           done
 
       # Handed over as a patch: it carries binaries and deletions.
+      - name: Build baseline and visual review
+        run: |
+          set -euo pipefail
+          BASE_SHA="${{ github.event.before }}"
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then BASE_SHA="$(git rev-parse HEAD^)"; fi
+          mkdir -p "$RUNNER_TEMP/visual-before" "$RUNNER_TEMP/visual-after" "$RUNNER_TEMP/visual-diff-runtime"
+          git archive "$BASE_SHA" docs/screenshots docs/diagrams 2>/dev/null | tar -x -C "$RUNNER_TEMP/visual-before" || true
+          [ ! -d docs/screenshots ] || { mkdir -p "$RUNNER_TEMP/visual-after/docs"; cp -R docs/screenshots "$RUNNER_TEMP/visual-after/docs/screenshots"; }
+          [ ! -d docs/diagrams ] || { mkdir -p "$RUNNER_TEMP/visual-after/docs"; cp -R docs/diagrams "$RUNNER_TEMP/visual-after/docs/diagrams"; }
+          npm install --prefix "$RUNNER_TEMP/visual-diff-runtime" --no-save --no-package-lock sharp@0.35.5
+          VISUAL_DIFF_SHARP_MODULE="$RUNNER_TEMP/visual-diff-runtime/node_modules/sharp/lib/index.js" node scripts/visual-diff.mjs --before "$RUNNER_TEMP/visual-before" --after "$RUNNER_TEMP/visual-after" --out "$RUNNER_TEMP/visual-review"
+        env:
+          VISUAL_BASE_SHA: ${{ github.event.before }}
+          VISUAL_BROWSER: not-applicable
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-review
+          path: ${{ runner.temp }}/visual-review/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Save regenerated files
         run: |
           # Skip only a pattern that matches nothing; a real git error fails the step.
