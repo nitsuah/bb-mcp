@@ -80,7 +80,7 @@ test(
           page.locator("script[src*='showcase/expand.js']"),
         ).toHaveAttribute(
           "src",
-          "https://cdn.jsdelivr.net/gh/nitsuah/.github@main/showcase/expand.js",
+          "https://cdn.jsdelivr.net/gh/nitsuah/.github@a94cae3fa28c0a330d39cd95b276a1bdcec6aeb2/showcase/expand.js",
         );
         await expect
           .poll(() => page.evaluate(() => window.__showcaseExpand))
