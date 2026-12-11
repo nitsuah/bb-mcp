@@ -110,3 +110,72 @@ describe("oauth pending flow cap", () => {
     expect(() => startAuthorizationCodeFlow("203.0.113.8")).not.toThrow();
   });
 });
+
+describe("oauth browser binding", () => {
+  const exchangeOk = async () => {
+    const axios = (await import("axios")).default as { post: ReturnType<typeof vi.fn> };
+    axios.post.mockResolvedValue({
+      data: { access_token: "a", expires_in: 3600, token_type: "Bearer" },
+    });
+    return axios;
+  };
+
+  it("issues a nonce only for browser-bound flows", async () => {
+    const { startAuthorizationCodeFlow } = await import("../src/oauth.js");
+    expect(startAuthorizationCodeFlow("c1", { bindToBrowser: true }).bindingNonce).toBeTruthy();
+    expect(startAuthorizationCodeFlow("c2").bindingNonce).toBeUndefined();
+  });
+
+  it("rejects a callback with no binding cookie and consumes the flow", async () => {
+    const axios = await exchangeOk();
+    const { completeAuthorizationCodeFlow, startAuthorizationCodeFlow } = await import("../src/oauth.js");
+    const flow = startAuthorizationCodeFlow("c1", { bindToBrowser: true });
+    await expect(
+      completeAuthorizationCodeFlow({ code: "x", state: flow.state }),
+    ).rejects.toThrow(/does not match the browser/);
+    expect(axios.post).not.toHaveBeenCalled();
+    // The flow is single-use: the right nonce no longer works either.
+    await expect(
+      completeAuthorizationCodeFlow({ code: "x", state: flow.state, bindingNonce: flow.bindingNonce }),
+    ).rejects.toThrow(/Invalid or expired OAuth state/);
+  });
+
+  it("rejects a callback with the wrong binding cookie", async () => {
+    const axios = await exchangeOk();
+    const { completeAuthorizationCodeFlow, startAuthorizationCodeFlow } = await import("../src/oauth.js");
+    const flow = startAuthorizationCodeFlow("c1", { bindToBrowser: true });
+    await expect(
+      completeAuthorizationCodeFlow({ code: "x", state: flow.state, bindingNonce: "not-the-nonce" }),
+    ).rejects.toThrow(/does not match the browser/);
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it("completes a callback that presents the matching binding cookie", async () => {
+    const axios = await exchangeOk();
+    const { completeAuthorizationCodeFlow, startAuthorizationCodeFlow } = await import("../src/oauth.js");
+    const flow = startAuthorizationCodeFlow("c1", { bindToBrowser: true });
+    const session = await completeAuthorizationCodeFlow({
+      code: "x",
+      state: flow.state,
+      bindingNonce: flow.bindingNonce,
+    });
+    expect(axios.post).toHaveBeenCalledOnce();
+    expect(session.token.accessToken).toBe("a");
+  });
+
+  it("builds, reads and clears the binding cookie", async () => {
+    const { buildBindingCookie, buildClearBindingCookie, readBindingCookie } = await import("../src/oauth.js");
+    const set = buildBindingCookie("abc123", true);
+    expect(set).toContain("bb_oauth_bind=abc123");
+    expect(set).toContain("HttpOnly");
+    expect(set).toContain("SameSite=Lax");
+    expect(set).toContain("Path=/oauth/callback");
+    expect(set).toContain("Secure");
+    expect(set).toContain("Max-Age=600");
+    expect(buildBindingCookie("abc123", false)).not.toContain("Secure");
+    expect(buildClearBindingCookie(false)).toContain("Max-Age=0");
+    expect(readBindingCookie("a=1; bb_oauth_bind=abc123; b=2")).toBe("abc123");
+    expect(readBindingCookie("a=1")).toBeNull();
+    expect(readBindingCookie(undefined)).toBeNull();
+  });
+});

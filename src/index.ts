@@ -35,7 +35,10 @@ import {
 import {
   completeAuthorizationCodeFlow,
   getOAuthSession,
+  buildBindingCookie,
+  buildClearBindingCookie,
   OAuthFlowLimitError,
+  readBindingCookie,
   startAuthorizationCodeFlow,
 } from "./oauth.js";
 import {
@@ -373,10 +376,15 @@ async function startHttpServer(): Promise<void> {
       ) {
         return;
       }
+      const bindToBrowser = url.searchParams.get("format") !== "json";
+      const cookieSecure = Boolean(
+        config.server.publicBaseUrl?.startsWith("https://"),
+      );
       let flow: ReturnType<typeof startAuthorizationCodeFlow>;
       try {
         flow = startAuthorizationCodeFlow(
           oauthClientKey(req, config.server.trustProxyTls),
+          { bindToBrowser },
         );
       } catch (flowError) {
         if (flowError instanceof OAuthFlowLimitError) {
@@ -403,12 +411,28 @@ async function startHttpServer(): Promise<void> {
         return;
       }
 
-      res.writeHead(302, { Location: flow.authorizationUrl });
+      const redirectHeaders: Record<string, string> = {
+        Location: flow.authorizationUrl,
+      };
+      if (flow.bindingNonce) {
+        redirectHeaders["Set-Cookie"] = buildBindingCookie(
+          flow.bindingNonce,
+          cookieSecure,
+        );
+      }
+      res.writeHead(302, redirectHeaders);
       res.end();
       return;
     }
 
     if (req.method === "GET" && url.pathname === "/oauth/callback") {
+      // The binding cookie is single-use; clear it on every outcome.
+      res.setHeader(
+        "Set-Cookie",
+        buildClearBindingCookie(
+          Boolean(config.server.publicBaseUrl?.startsWith("https://")),
+        ),
+      );
       const error = url.searchParams.get("error");
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
@@ -436,7 +460,11 @@ async function startHttpServer(): Promise<void> {
       }
 
       try {
-        const session = await completeAuthorizationCodeFlow({ code, state });
+        const session = await completeAuthorizationCodeFlow({
+          code,
+          state,
+          bindingNonce: readBindingCookie(req.headers.cookie),
+        });
         const stored = getOAuthSession(session.sessionId);
 
         res.writeHead(200, { "Content-Type": "application/json" });

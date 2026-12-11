@@ -2,7 +2,7 @@
  * OAuth authorization-code flow helpers with PKCE and managed in-memory sessions.
  */
 import axios from "axios";
-import { createHash, randomBytes } from "crypto";
+import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import { config } from "./config.js";
 
 export interface OAuthPendingFlow {
@@ -12,6 +12,11 @@ export interface OAuthPendingFlow {
   redirectUri: string;
   /** Who started the flow (client address); used for the per-client cap. */
   client?: string;
+  /**
+   * sha256 (hex) of a nonce handed to the browser that started the flow as a
+   * cookie. When present, the callback must present the same nonce.
+   */
+  browserBinding?: string;
 }
 
 export interface OAuthTokenSet {
@@ -107,10 +112,51 @@ export function isOAuthConfigured(): boolean {
   return Boolean(config.oauth.redirectUri || config.server.publicBaseUrl);
 }
 
-export function startAuthorizationCodeFlow(client?: string): {
+export const OAUTH_BINDING_COOKIE = "bb_oauth_bind";
+
+function sha256Hex(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function bindingCookieAttributes(secure: boolean): string {
+  return `Path=/oauth/callback; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+}
+
+/** Set-Cookie value that ties a pending flow to the browser that started it. */
+export function buildBindingCookie(nonce: string, secure: boolean): string {
+  return `${OAUTH_BINDING_COOKIE}=${nonce}; ${bindingCookieAttributes(secure)}; Max-Age=${AUTH_FLOW_TTL_MS / 1000}`;
+}
+
+/** Set-Cookie value that removes the binding cookie. */
+export function buildClearBindingCookie(secure: boolean): string {
+  return `${OAUTH_BINDING_COOKIE}=; ${bindingCookieAttributes(secure)}; Max-Age=0`;
+}
+
+/** Extract the binding nonce from a Cookie request header, if present. */
+export function readBindingCookie(
+  cookieHeader: string | string[] | undefined,
+): string | null {
+  const raw = Array.isArray(cookieHeader) ? cookieHeader.join(";") : cookieHeader;
+  if (!raw) return null;
+  for (const part of raw.split(";")) {
+    const index = part.indexOf("=");
+    if (index === -1) continue;
+    if (part.slice(0, index).trim() === OAUTH_BINDING_COOKIE) {
+      return part.slice(index + 1).trim() || null;
+    }
+  }
+  return null;
+}
+
+export function startAuthorizationCodeFlow(
+  client?: string,
+  options: { bindToBrowser?: boolean } = {},
+): {
   authorizationUrl: string;
   state: string;
   redirectUri: string;
+  /** Present only for browser-bound flows; send it to the browser as a cookie. */
+  bindingNonce?: string;
 } {
   cleanupExpiredPendingFlows();
   if (pendingFlows.size >= MAX_PENDING_FLOWS) {
@@ -131,12 +177,17 @@ export function startAuthorizationCodeFlow(client?: string): {
   const redirectUri = getRedirectUri();
   const codeChallenge = sha256Base64Url(codeVerifier);
 
+  const bindingNonce = options.bindToBrowser
+    ? toBase64Url(randomBytes(16))
+    : undefined;
+
   pendingFlows.set(state, {
     state,
     codeVerifier,
     createdAt: now(),
     redirectUri,
     client,
+    browserBinding: bindingNonce ? sha256Hex(bindingNonce) : undefined,
   });
 
   const url = new URL(getAuthorizationEndpoint());
@@ -155,12 +206,15 @@ export function startAuthorizationCodeFlow(client?: string): {
     authorizationUrl: url.toString(),
     state,
     redirectUri,
+    bindingNonce,
   };
 }
 
 export async function completeAuthorizationCodeFlow(params: {
   code: string;
   state: string;
+  /** Nonce read from the binding cookie of the callback request. */
+  bindingNonce?: string | null;
 }): Promise<OAuthSessionRecord> {
   cleanupExpiredPendingFlows();
 
@@ -171,7 +225,22 @@ export async function completeAuthorizationCodeFlow(params: {
     );
   }
 
+  // A pending flow is single-use whether or not the binding check passes.
   pendingFlows.delete(params.state);
+
+  if (pendingFlow.browserBinding) {
+    const presented = Buffer.from(sha256Hex(params.bindingNonce ?? ""), "hex");
+    const expected = Buffer.from(pendingFlow.browserBinding, "hex");
+    if (
+      !params.bindingNonce ||
+      presented.length !== expected.length ||
+      !timingSafeEqual(presented, expected)
+    ) {
+      throw new Error(
+        "OAuth callback does not match the browser that started the flow. Start the authorization flow again.",
+      );
+    }
+  }
 
   const form = new URLSearchParams();
   form.set("grant_type", "authorization_code");
