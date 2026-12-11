@@ -112,38 +112,68 @@ export function isOAuthConfigured(): boolean {
   return Boolean(config.oauth.redirectUri || config.server.publicBaseUrl);
 }
 
-export const FLOW_BINDING_COOKIE = "bb_oauth_bind";
+const FLOW_BINDING_COOKIE_PREFIX = "bb_oauth_bind_";
 
 function sha256Hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function bindingCookieAttributes(secure: boolean): string {
-  return `Path=/oauth/callback; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+/** Per-flow cookie name, so concurrent flows in one browser do not collide. */
+export function bindingCookieName(state: string): string {
+  return `${FLOW_BINDING_COOKIE_PREFIX}${sha256Hex(state).slice(0, 16)}`;
+}
+
+/** The redirect URI the authorization server sends the browser back to. */
+export function getOAuthRedirectUri(): string {
+  return getRedirectUri();
+}
+
+/**
+ * Whether the binding cookie should carry Secure: the public URL is https, or
+ * this server terminates TLS itself and its redirect URI is https. Plain-HTTP
+ * local development stays non-Secure.
+ */
+export function bindingCookieSecure(): boolean {
+  if (config.server.publicBaseUrl?.startsWith("https://")) return true;
+  const { certPath, keyPath } = config.server.tls;
+  return Boolean(
+    certPath && keyPath && getRedirectUri().startsWith("https://"),
+  );
+}
+
+function bindingCookieAttributes(): string {
+  return `Path=/oauth/callback; HttpOnly; SameSite=Lax${bindingCookieSecure() ? "; Secure" : ""}`;
 }
 
 /** Set-Cookie value that ties a pending flow to the browser that started it. */
-export function buildBindingCookie(nonce: string, secure: boolean): string {
-  return `${FLOW_BINDING_COOKIE}=${nonce}; ${bindingCookieAttributes(secure)}; Max-Age=${AUTH_FLOW_TTL_MS / 1000}`;
+export function buildBindingCookie(state: string, nonce: string): string {
+  return `${bindingCookieName(state)}=${nonce}; ${bindingCookieAttributes()}; Max-Age=${AUTH_FLOW_TTL_MS / 1000}`;
 }
 
-/** Set-Cookie value that removes the binding cookie. */
-export function buildClearBindingCookie(secure: boolean): string {
-  return `${FLOW_BINDING_COOKIE}=; ${bindingCookieAttributes(secure)}; Max-Age=0`;
+/** Set-Cookie value that removes the binding cookie of one flow. */
+export function buildClearBindingCookie(state: string): string {
+  return `${bindingCookieName(state)}=; ${bindingCookieAttributes()}; Max-Age=0`;
 }
 
-/** Extract the binding nonce from a Cookie request header, if present. */
+/** Whether a pending flow exists for this state. */
+export function hasPendingFlow(state: string): boolean {
+  return pendingFlows.has(state);
+}
+
+/** Extract the binding nonce for one flow from a Cookie request header. */
 export function readBindingCookie(
   cookieHeader: string | string[] | undefined,
+  state: string,
 ): string | null {
   const raw = Array.isArray(cookieHeader)
     ? cookieHeader.join(";")
     : cookieHeader;
   if (!raw) return null;
+  const name = bindingCookieName(state);
   for (const part of raw.split(";")) {
     const index = part.indexOf("=");
     if (index === -1) continue;
-    if (part.slice(0, index).trim() === FLOW_BINDING_COOKIE) {
+    if (part.slice(0, index).trim() === name) {
       return part.slice(index + 1).trim() || null;
     }
   }

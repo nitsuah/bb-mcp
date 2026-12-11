@@ -37,6 +37,8 @@ import {
   getOAuthSession,
   buildBindingCookie,
   buildClearBindingCookie,
+  getOAuthRedirectUri,
+  hasPendingFlow,
   OAuthFlowLimitError,
   readBindingCookie,
   startAuthorizationCodeFlow,
@@ -377,9 +379,36 @@ async function startHttpServer(): Promise<void> {
         return;
       }
       const bindToBrowser = url.searchParams.get("format") !== "json";
-      const cookieSecure = Boolean(
-        config.server.publicBaseUrl?.startsWith("https://"),
-      );
+      if (bindToBrowser) {
+        // The cookie is host-only, so start the flow on the host the
+        // authorization server will send the browser back to.
+        const forwarded = req.headers["x-forwarded-host"];
+        const requestHost = (
+          config.server.trustProxyTls
+            ? (Array.isArray(forwarded) ? forwarded[0] : forwarded)
+                ?.split(",")[0]
+            : req.headers.host
+        )
+          ?.trim()
+          .toLowerCase();
+        let callbackOrigin: URL | null = null;
+        try {
+          callbackOrigin = new URL(getOAuthRedirectUri());
+        } catch {
+          callbackOrigin = null;
+        }
+        if (
+          requestHost &&
+          callbackOrigin &&
+          requestHost !== callbackOrigin.host.toLowerCase()
+        ) {
+          res.writeHead(302, {
+            Location: `${callbackOrigin.origin}${url.pathname}${url.search}`,
+          });
+          res.end();
+          return;
+        }
+      }
       let flow: ReturnType<typeof startAuthorizationCodeFlow>;
       try {
         flow = startAuthorizationCodeFlow(
@@ -416,8 +445,8 @@ async function startHttpServer(): Promise<void> {
       };
       if (flow.bindingNonce) {
         redirectHeaders["Set-Cookie"] = buildBindingCookie(
+          flow.state,
           flow.bindingNonce,
-          cookieSecure,
         );
       }
       res.writeHead(302, redirectHeaders);
@@ -426,13 +455,6 @@ async function startHttpServer(): Promise<void> {
     }
 
     if (req.method === "GET" && url.pathname === "/oauth/callback") {
-      // The binding cookie is single-use; clear it on every outcome.
-      res.setHeader(
-        "Set-Cookie",
-        buildClearBindingCookie(
-          Boolean(config.server.publicBaseUrl?.startsWith("https://")),
-        ),
-      );
       const error = url.searchParams.get("error");
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
@@ -459,11 +481,17 @@ async function startHttpServer(): Promise<void> {
         return;
       }
 
+      // The binding cookie is single-use; clear only this flow's cookie, and
+      // only when the state names a pending flow.
+      if (hasPendingFlow(state)) {
+        res.setHeader("Set-Cookie", buildClearBindingCookie(state));
+      }
+
       try {
         const session = await completeAuthorizationCodeFlow({
           code,
           state,
-          bindingNonce: readBindingCookie(req.headers.cookie),
+          bindingNonce: readBindingCookie(req.headers.cookie, state),
         });
         const stored = getOAuthSession(session.sessionId);
 
