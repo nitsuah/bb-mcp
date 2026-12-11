@@ -286,7 +286,7 @@ bb-mcp now supports an operator-driven OAuth Authorization Code flow in addition
 
 1. Visit `GET /oauth/authorize` to start the flow.
 2. Blackboard redirects back to `GET /oauth/callback`.
-3. bb-mcp validates the `state`, performs PKCE-backed token exchange, and returns a managed session payload.
+3. bb-mcp validates the `state`, checks the short-lived callback cookie set in step 1, performs PKCE-backed token exchange, and returns a managed session payload.
 
 For non-browser operators, `GET /oauth/authorize?format=json` returns the authorization URL and redirect URI without issuing an HTTP redirect.
 

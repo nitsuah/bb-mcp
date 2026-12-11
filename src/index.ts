@@ -35,7 +35,12 @@ import {
 import {
   completeAuthorizationCodeFlow,
   getOAuthSession,
+  buildBindingCookie,
+  buildClearBindingCookie,
+  getOAuthRedirectUri,
+  hasPendingFlow,
   OAuthFlowLimitError,
+  readBindingCookie,
   startAuthorizationCodeFlow,
 } from "./oauth.js";
 import {
@@ -194,6 +199,27 @@ function oauthClientKey(req: IncomingMessage, trustProxyTls: boolean): string {
     if (list.length) return list[list.length - 1];
   }
   return req.socket.remoteAddress ?? "unknown";
+}
+
+function parseUrlOrNull(value: string): URL | null {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+
+// The host the browser used. Behind the trusted TLS proxy that is the
+// forwarded host; without it we cannot tell, so no host redirect happens.
+function requestHostOf(
+  req: IncomingMessage,
+  trustProxyTls: boolean,
+): string | null {
+  const raw = trustProxyTls
+    ? req.headers["x-forwarded-host"]
+    : req.headers.host;
+  const first = (Array.isArray(raw) ? raw[0] : raw)?.split(",")[0];
+  return first?.trim().toLowerCase() || null;
 }
 
 async function startHttpServer(): Promise<void> {
@@ -373,10 +399,29 @@ async function startHttpServer(): Promise<void> {
       ) {
         return;
       }
+      const bindToBrowser = url.searchParams.get("format") !== "json";
+      if (bindToBrowser) {
+        // The cookie is host-only, so start the flow on the host the
+        // authorization server will send the browser back to.
+        const requestHost = requestHostOf(req, config.server.trustProxyTls);
+        const callbackOrigin = parseUrlOrNull(getOAuthRedirectUri());
+        if (
+          requestHost &&
+          callbackOrigin &&
+          requestHost !== callbackOrigin.host.toLowerCase()
+        ) {
+          res.writeHead(302, {
+            Location: `${callbackOrigin.origin}${url.pathname}${url.search}`,
+          });
+          res.end();
+          return;
+        }
+      }
       let flow: ReturnType<typeof startAuthorizationCodeFlow>;
       try {
         flow = startAuthorizationCodeFlow(
           oauthClientKey(req, config.server.trustProxyTls),
+          { bindToBrowser },
         );
       } catch (flowError) {
         if (flowError instanceof OAuthFlowLimitError) {
@@ -403,7 +448,16 @@ async function startHttpServer(): Promise<void> {
         return;
       }
 
-      res.writeHead(302, { Location: flow.authorizationUrl });
+      const redirectHeaders: Record<string, string> = {
+        Location: flow.authorizationUrl,
+      };
+      if (flow.bindingNonce) {
+        redirectHeaders["Set-Cookie"] = buildBindingCookie(
+          flow.state,
+          flow.bindingNonce,
+        );
+      }
+      res.writeHead(302, redirectHeaders);
       res.end();
       return;
     }
@@ -435,8 +489,18 @@ async function startHttpServer(): Promise<void> {
         return;
       }
 
+      // The binding cookie is single-use; clear only this flow's cookie, and
+      // only when the state names a pending flow.
+      if (hasPendingFlow(state)) {
+        res.setHeader("Set-Cookie", buildClearBindingCookie(state));
+      }
+
       try {
-        const session = await completeAuthorizationCodeFlow({ code, state });
+        const session = await completeAuthorizationCodeFlow({
+          code,
+          state,
+          bindingNonce: readBindingCookie(req.headers.cookie, state),
+        });
         const stored = getOAuthSession(session.sessionId);
 
         res.writeHead(200, { "Content-Type": "application/json" });
