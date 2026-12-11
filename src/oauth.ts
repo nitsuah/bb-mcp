@@ -136,7 +136,9 @@ export function buildClearBindingCookie(secure: boolean): string {
 export function readBindingCookie(
   cookieHeader: string | string[] | undefined,
 ): string | null {
-  const raw = Array.isArray(cookieHeader) ? cookieHeader.join(";") : cookieHeader;
+  const raw = Array.isArray(cookieHeader)
+    ? cookieHeader.join(";")
+    : cookieHeader;
   if (!raw) return null;
   for (const part of raw.split(";")) {
     const index = part.indexOf("=");
