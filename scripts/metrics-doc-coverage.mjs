@@ -3,6 +3,10 @@ import ts from "typescript";
 const MIN_DOC_COVERAGE = Number(process.env.MIN_TSDOC_COVERAGE ?? "90");
 const EXCLUDE_SUFFIXES = [
   "src/index.ts",
+  "src/server.ts",
+  "src/http-server.ts",
+  "src/http-request-handler.ts",
+  "src/oidc-failure-response.ts",
   "src/types.ts",
   "src/constants.ts",
 ];
