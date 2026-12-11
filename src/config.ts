@@ -48,7 +48,7 @@ export const config = {
     // Unchanged default (all interfaces) so existing Docker deployments —
     // which rely on `-p 3100:3100` port publishing reaching the container's
     // non-loopback interface — keep working. Set HOST=127.0.0.1 for a
-    // genuinely local-only deployment. index.ts's startHttpServer resolves
+    // genuinely local-only deployment. http-server.ts's startHttpServer resolves
     // the *actual* listen host from this plus trustProxyTls (see
     // mcp-auth.ts's resolveListenHost) and requires MCP_API_KEY on any
     // resulting non-loopback host, failing closed instead of silently

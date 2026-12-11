@@ -479,7 +479,12 @@ agent-board proxies MCP calls through `POST /api/mcp/blackboard-learn/proxy`, ke
 ```
 bb-mcp/
 ├── src/
-│   ├── index.ts          Entry point — HTTP + stdio transports
+│   ├── index.ts          Entry point — CLI dispatch and stdio transport
+│   ├── server.ts         MCP server setup (tools + course resource)
+│   ├── http-server.ts    HTTP startup: config checks, TLS, listen
+│   ├── http-request-handler.ts    HTTP routes and per-route auth
+│   ├── oidc-failure-response.ts   401/503 response for OIDC failures
+│   ├── tool-registrations/        Tool registration lists, in order
 │   ├── config.ts         Env validation and rate-limit config
 │   ├── bb-client.ts      Blackboard REST API client (OAuth2 auto-refresh)
 │   ├── auth.ts           Rate limit, role gate, FERPA guard, audit logging

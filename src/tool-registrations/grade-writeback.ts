@@ -1,4 +1,4 @@
-/** Registrations for the grade write-back tools, in the order index.ts lists them. */
+/** Registrations for the grade write-back tools, in the order tool-registrations/index.ts lists them. */
 
 import type { ToolRegistration } from "./types.js";
 
