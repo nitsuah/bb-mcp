@@ -221,12 +221,17 @@ describe("HTTP routes with an API key", () => {
       redirect: "manual",
     });
     expect(redirect.status).toBe(302);
+    // The browser flow starts on the host the callback returns to; this
+    // request used another host, so it is sent there first.
+    expect(new URL(redirect.headers.get("location")!).pathname).toBe(
+      "/oauth/authorize",
+    );
+    const json = await snap(server.base, "/oauth/authorize?format=json");
     expect(
-      redirect.headers.get("location")!.split("?")[0],
+      JSON.parse(json.body).authorizationUrl.split("?")[0],
     ).toMatchInlineSnapshot(
       `"http://127.0.0.1:1/learn/api/public/v1/oauth2/authorizationcode"`,
     );
-    const json = await snap(server.base, "/oauth/authorize?format=json");
     expect(Object.keys(JSON.parse(json.body))).toMatchInlineSnapshot(`
       [
         "authorizationUrl",
