@@ -112,7 +112,7 @@ export function isOAuthConfigured(): boolean {
   return Boolean(config.oauth.redirectUri || config.server.publicBaseUrl);
 }
 
-export const OAUTH_BINDING_COOKIE = "bb_oauth_bind";
+export const FLOW_BINDING_COOKIE = "bb_oauth_bind";
 
 function sha256Hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
@@ -124,12 +124,12 @@ function bindingCookieAttributes(secure: boolean): string {
 
 /** Set-Cookie value that ties a pending flow to the browser that started it. */
 export function buildBindingCookie(nonce: string, secure: boolean): string {
-  return `${OAUTH_BINDING_COOKIE}=${nonce}; ${bindingCookieAttributes(secure)}; Max-Age=${AUTH_FLOW_TTL_MS / 1000}`;
+  return `${FLOW_BINDING_COOKIE}=${nonce}; ${bindingCookieAttributes(secure)}; Max-Age=${AUTH_FLOW_TTL_MS / 1000}`;
 }
 
 /** Set-Cookie value that removes the binding cookie. */
 export function buildClearBindingCookie(secure: boolean): string {
-  return `${OAUTH_BINDING_COOKIE}=; ${bindingCookieAttributes(secure)}; Max-Age=0`;
+  return `${FLOW_BINDING_COOKIE}=; ${bindingCookieAttributes(secure)}; Max-Age=0`;
 }
 
 /** Extract the binding nonce from a Cookie request header, if present. */
@@ -143,7 +143,7 @@ export function readBindingCookie(
   for (const part of raw.split(";")) {
     const index = part.indexOf("=");
     if (index === -1) continue;
-    if (part.slice(0, index).trim() === OAUTH_BINDING_COOKIE) {
+    if (part.slice(0, index).trim() === FLOW_BINDING_COOKIE) {
       return part.slice(index + 1).trim() || null;
     }
   }
