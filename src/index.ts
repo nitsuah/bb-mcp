@@ -201,6 +201,27 @@ function oauthClientKey(req: IncomingMessage, trustProxyTls: boolean): string {
   return req.socket.remoteAddress ?? "unknown";
 }
 
+function parseUrlOrNull(value: string): URL | null {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+
+// The host the browser used. Behind the trusted TLS proxy that is the
+// forwarded host; without it we cannot tell, so no host redirect happens.
+function requestHostOf(
+  req: IncomingMessage,
+  trustProxyTls: boolean,
+): string | null {
+  const raw = trustProxyTls
+    ? req.headers["x-forwarded-host"]
+    : req.headers.host;
+  const first = (Array.isArray(raw) ? raw[0] : raw)?.split(",")[0];
+  return first?.trim().toLowerCase() || null;
+}
+
 async function startHttpServer(): Promise<void> {
   const { config } = await import("./config.js");
 
@@ -382,21 +403,8 @@ async function startHttpServer(): Promise<void> {
       if (bindToBrowser) {
         // The cookie is host-only, so start the flow on the host the
         // authorization server will send the browser back to.
-        const forwarded = req.headers["x-forwarded-host"];
-        const requestHost = (
-          config.server.trustProxyTls
-            ? (Array.isArray(forwarded) ? forwarded[0] : forwarded)
-                ?.split(",")[0]
-            : req.headers.host
-        )
-          ?.trim()
-          .toLowerCase();
-        let callbackOrigin: URL | null = null;
-        try {
-          callbackOrigin = new URL(getOAuthRedirectUri());
-        } catch {
-          callbackOrigin = null;
-        }
+        const requestHost = requestHostOf(req, config.server.trustProxyTls);
+        const callbackOrigin = parseUrlOrNull(getOAuthRedirectUri());
         if (
           requestHost &&
           callbackOrigin &&
