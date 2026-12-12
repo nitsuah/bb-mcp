@@ -115,7 +115,9 @@ export async function startHttpServer(): Promise<void> {
                 ca: readFileSync(config.oidc.mtlsCaPath!),
               }
             : config.oidc.mtlsMode === "optional"
-              ? {
+              ? // Owner-approved: the request handler rejects unauthorized certificates before any route.
+                // nosemgrep: problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification
+                {
                   requestCert: true,
                   // Complete the TLS handshake only to return a sanitized HTTP 401
                   // for absent/untrusted client certificates in requestHandler.
