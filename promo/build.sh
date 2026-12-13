@@ -33,7 +33,16 @@ mkdir -p "promo/out/$SPOT"
 # The render.cjs is copied into the image at /repo/render.cjs
 # On Linux, write promo/out as the calling user, not the image's user.
 AS_USER=()
-[ "$(uname -s)" = Linux ] && AS_USER=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
+if [ "$(uname -s)" = Linux ]; then
+  AS_USER=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
+  # One-time migration: older images rendered as root, leaving root-owned files
+  # in promo/out that the non-root render can't remove (render.cjs rmSync).
+  # Hand them back to the calling user with a one-shot root run of the image.
+  if [ -n "$(find promo/out ! -user "$(id -u)" -print -quit)" ]; then
+    echo "promo/out has files not owned by $(id -u); fixing ownership once…"
+    MSYS_NO_PATHCONV=1 docker run --rm --user 0 --entrypoint chown -v "$REPO/promo/out:/out" bb-mcp-promo -R "$(id -u):$(id -g)" /out
+  fi
+fi
 run() { MSYS_NO_PATHCONV=1 docker run --rm ${AS_USER[@]+"${AS_USER[@]}"} -v "$REPO/promo:/repo/promo:ro" -v "$REPO/promo/out:/out" bb-mcp-promo "$@"; }
 run_audio() { MSYS_NO_PATHCONV=1 docker run --rm ${AS_USER[@]+"${AS_USER[@]}"} --entrypoint "" -v "$REPO/promo:/repo/promo:ro" -v "$REPO/promo/out:/out" -w /repo bb-mcp-promo "$@"; }
 
