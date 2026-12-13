@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Security: the Docker images now run as the unprivileged `node` user. If you mount TLS keys or certificates into the container, make sure that user (uid 1000) can read them.
+- CI: pin the remaining GitHub Actions to commit SHAs and add a 7-day Dependabot cooldown, clearing the Semgrep findings on `main`.
+- Fix: the promo image installs the browser that matches its renderer, so `promo/build.sh` can launch it.
+
 - OAuth: the browser authorization flow now sets a short-lived callback cookie, and `/oauth/callback` requires it before exchanging the code. `format=json` flows are unchanged.
 - Refactor: split `src/index.ts` into `server.ts`, `http-server.ts`, `http-request-handler.ts`, `oidc-failure-response.ts` and `tool-registrations/{index,shared}.ts`, with no behavior change; added process-level characterization tests for the registered tools and HTTP routes (#223).
 

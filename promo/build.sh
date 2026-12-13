@@ -31,8 +31,17 @@ docker build -q -f promo/Dockerfile -t bb-mcp-promo . >/dev/null
 mkdir -p "promo/out/$SPOT"
 # Mount only the promo directory, preserving the output mount.
 # The render.cjs is copied into the image at /repo/render.cjs
-run() { MSYS_NO_PATHCONV=1 docker run --rm -v "$REPO/promo:/repo/promo:ro" -v "$REPO/promo/out:/out" bb-mcp-promo "$@"; }
-run_audio() { MSYS_NO_PATHCONV=1 docker run --rm --entrypoint "" -v "$REPO/promo:/repo/promo:ro" -v "$REPO/promo/out:/out" -w /repo bb-mcp-promo "$@"; }
+# On Linux, write promo/out as the calling user, not the image's user.
+AS_USER=()
+if [ "$(uname -s)" = Linux ]; then
+  AS_USER=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
+fi
+# Older images rendered as root; render.cjs rmSync can't clear their files.
+# shellcheck source=promo/fix-owner.sh
+. promo/fix-owner.sh
+fix_promo_out_owner
+run() { MSYS_NO_PATHCONV=1 docker run --rm ${AS_USER[@]+"${AS_USER[@]}"} -v "$REPO/promo:/repo/promo:ro" -v "$REPO/promo/out:/out" bb-mcp-promo "$@"; }
+run_audio() { MSYS_NO_PATHCONV=1 docker run --rm ${AS_USER[@]+"${AS_USER[@]}"} --entrypoint "" -v "$REPO/promo:/repo/promo:ro" -v "$REPO/promo/out:/out" -w /repo bb-mcp-promo "$@"; }
 
 W="/out/$SPOT"; D="/repo/promo/$SPOT"
 if [ "$MODE" = stills ]; then

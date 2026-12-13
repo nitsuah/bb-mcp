@@ -5,8 +5,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO="$(pwd -W 2>/dev/null || pwd)"
-SPOT="$1"
-MSYS_NO_PATHCONV=1 docker run --rm --entrypoint sh -v "$REPO/promo/out:/out" bb-mcp-promo -c '
+SPOT="${1:?usage: promo/sheet.sh <spot>}"
+# On Linux, write promo/out as the calling user (as build.sh does), not the
+# image's non-root user, so ffmpeg can write into dirs the host user created.
+AS_USER=()
+[ "$(uname -s)" = Linux ] && AS_USER=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
+# Stills left root-owned by older images would block writing sheet.png.
+# shellcheck source=promo/fix-owner.sh
+. promo/fix-owner.sh
+fix_promo_out_owner
+MSYS_NO_PATHCONV=1 docker run --rm ${AS_USER[@]+"${AS_USER[@]}"} --entrypoint sh -v "$REPO/promo/out:/out" bb-mcp-promo -c '
 set -e
 cd "/out/$1/stills"
 N=$(ls t*.png | wc -l)

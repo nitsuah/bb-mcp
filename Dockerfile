@@ -15,6 +15,12 @@ COPY tests ./tests
 RUN npm ci
 RUN npm run build
 
+# Run as the unprivileged user. Coverage writes to /app, and vitest writes a
+# temporary file beside its config.
+RUN mkdir -p node_modules/.vitest-cache \
+  && chown node:node /app /app/config node_modules/.vitest-cache
+USER node
+
 CMD ["npm", "test"]
 # ── Build stage ───────────────────────────────────────────────────────────────
 FROM node:22-slim AS builder
@@ -49,5 +55,7 @@ EXPOSE 3100
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD node -e "require('http').get('http://localhost:3100/health', (r) => { r.resume(); r.on('end', () => process.exit(r.statusCode === 200 ? 0 : 1)); }).on('error', () => process.exit(1))"
+
+USER node
 
 CMD ["node", "dist/index.js"]
