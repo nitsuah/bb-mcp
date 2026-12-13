@@ -24,7 +24,8 @@ COPY tests/ ./tests/
 COPY promo/render.cjs ./promo/render.cjs
 
 RUN mkdir -p node_modules/.vitest-cache \
-  && chown node:node /repo /repo/config node_modules/.vitest-cache
+  && chown node:node /repo /repo/config \
+  && chown -R node:node node_modules
 USER node
 
 CMD ["npm", "test"]
