@@ -16,7 +16,7 @@ This file provides custom instructions to GitHub Copilot when working in this re
 
 **Key Files/Directories:**
 *   `src/`: Contains all application source code.
-    *   `src/index.ts`: Main server entry point for HTTP and stdio modes.
+    *   `src/index.ts`: Main server entry point for HTTP and stdio modes (setup lives in `src/server.ts`, `src/http-server.ts` and `src/http-request-handler.ts`).
     *   `src/cli.ts`: CLI parsing, help text, and diagnostic/report helpers.
     *   `src/bb-client.ts`: Blackboard Learn API integration.
     *   `src/oauth.ts`, `src/auth.ts`, `src/privacy.ts`, `src/rbac.ts`: Authentication, privacy, and authorization logic.
@@ -27,7 +27,7 @@ This file provides custom instructions to GitHub Copilot when working in this re
 *   `tsconfig.json`: TypeScript compiler configuration.
 
 **Architectural Overview:**
-The `bb-mcp` server exposes Blackboard Learn capabilities as MCP tools over HTTP or stdio. The main entry point in `src/index.ts` wires the MCP server, HTTP endpoints, OAuth handlers, metrics, and tool registration. Supporting modules in `src/` handle Blackboard API access, manifests, schemas, and auth/privacy/RBAC checks, while role-specific tool implementations live under `src/tools/`.
+The `bb-mcp` server exposes Blackboard Learn capabilities as MCP tools over HTTP or stdio. `src/index.ts` is the entry point (CLI and stdio); `src/server.ts` wires the MCP server and tool registration, and `src/http-server.ts` / `src/http-request-handler.ts` handle HTTP endpoints, OAuth and metrics. Supporting modules in `src/` handle Blackboard API access, manifests, schemas, and auth/privacy/RBAC checks, while role-specific tool implementations live under `src/tools/`.
 
 ## Guardrails
 

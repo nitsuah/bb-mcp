@@ -3,6 +3,10 @@ import ts from "typescript";
 const MAX_ALLOWED_AVERAGE = Number(process.env.MAX_COMPLEXITY_AVG ?? "10");
 const EXCLUDE_SUFFIXES = [
   "src/index.ts",
+  "src/server.ts",
+  "src/http-server.ts",
+  "src/http-request-handler.ts",
+  "src/oidc-failure-response.ts",
   "src/types.ts",
   "src/constants.ts",
 ];

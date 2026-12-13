@@ -28,7 +28,7 @@ These need a real subsystem — a new data store, an inbound HTTP surface, a bac
 - [ ] **Analytics / Product Owner tools** — event telemetry tap, engagement metrics aggregation, AI recommendation signal export. Downstream of the event pipeline, not parallel to it.
 - [ ] **Vector store integration** for semantic course content search and AI recommendation signals — needs an embedding/indexing pipeline that enforces the same RBAC/FERPA boundaries as the read tools (a semantic index that surfaces one student's content to another would be a regression) and a re-indexing strategy.
 - [ ] **Stable MCP client SDK / integration contract** — `GET /manifest` is already the discoverable contract; a published, versioned SDK on top (semver policy, changelog, consuming client to validate against) is a separate deliverable.
-- [ ] **Tool call batching** — batch request/response envelope at the MCP boundary plus a partial-failure semantics decision; touches `src/index.ts` broadly enough to need its own design pass.
+- [ ] **Tool call batching** — batch request/response envelope at the MCP boundary plus a partial-failure semantics decision; touches `src/server.ts` and `src/http-request-handler.ts` broadly enough to need its own design pass.
 
 ## Notes
 
