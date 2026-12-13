@@ -23,15 +23,28 @@ COPY tests/ ./tests/
 
 COPY promo/render.cjs ./promo/render.cjs
 
+RUN mkdir -p node_modules/.vitest-cache \
+  && chown node:node /repo /repo/config node_modules/.vitest-cache
+USER node
+
 CMD ["npm", "test"]
 
 # ── Promo render stage ────────────────────────────────────────────────────────
 FROM base AS promo
 
+# Install browsers where the unprivileged user can read them.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm install playwright && npx playwright install-deps chromium && npx playwright install chromium
+# Run the CLI of the package render.cjs loads: `npm install` brings dev packages
+# back, and their older `playwright` command would fetch a different browser.
+RUN npm ci --omit=dev && npm install playwright \
+  && node node_modules/playwright/cli.js install-deps chromium \
+  && node node_modules/playwright/cli.js install chromium
 
 COPY promo/render.cjs /repo/render.cjs
 COPY promo/ /repo/promo/
+
+USER node
 
 CMD ["node", "/repo/render.cjs"]

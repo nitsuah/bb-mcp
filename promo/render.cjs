@@ -8,6 +8,8 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 
 const [spot, stills] = process.argv.slice(2);
+// The spot names a directory and a file:// page, so allow plain names only.
+if (!/^[a-z0-9][a-z0-9-]*$/.test(spot || '')) throw new Error(`invalid spot name: ${spot}`);
 const cfg = JSON.parse(fs.readFileSync(`/repo/promo/${spot}/spot.json`, 'utf8'));
 const fps = cfg.fps || 30;
 const OUT = `/out/${spot}`;
@@ -18,6 +20,8 @@ const [W, H] = cfg.size || [1920, 1080];
     const open = async () => {
         const page = await browser.newPage({ viewport: { width: W, height: H } });
         page.on('pageerror', (e) => console.error('[page]', e.message));
+        // Local file:// page; `spot` is checked against a plain-name pattern above.
+        // nosemgrep: javascript.playwright.security.audit.playwright-goto-injection.playwright-goto-injection
         await page.goto(`file:///repo/promo/${spot}/compose.html`);
         await page.evaluate(async () => {
             await document.fonts.ready;
@@ -26,6 +30,8 @@ const [W, H] = cfg.size || [1920, 1080];
         return page;
     };
     const shoot = async (page, t, file) => {
+        // `t` is a frame time in seconds, passed as data to the local page.
+        // nosemgrep: javascript.playwright.security.audit.playwright-evaluate-arg-injection.playwright-evaluate-arg-injection
         await page.evaluate((x) => window.render(x), t);
         await page.screenshot({ path: file });
     };
