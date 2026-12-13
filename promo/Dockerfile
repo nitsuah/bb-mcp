@@ -44,6 +44,9 @@ RUN npm ci --omit=dev && npm install playwright \
 
 COPY promo/render.cjs /repo/render.cjs
 COPY promo/ /repo/promo/
+# COPY and the Playwright install leave these root-owned; hand them to the
+# runtime user so reads never depend on default modes.
+RUN chown -R node:node /repo/render.cjs /repo/promo /ms-playwright
 
 USER node
 
