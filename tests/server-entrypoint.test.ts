@@ -8,12 +8,19 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createServer } from "node:net";
+import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ENTRY = ["--import", "tsx", "src/index.ts"];
 const KEY = "characterization-test-key";
+/** Committed empty file so child processes never load a developer's `.env`. */
+const EMPTY_DOTENV = fileURLToPath(
+  new URL("./fixtures/empty.env", import.meta.url),
+);
+/** How long a child expected to fail at startup may run before it is killed. */
+const STARTUP_FAILURE_DEADLINE_MS = 30_000;
 
 function baseEnv(extra: Record<string, string> = {}): Record<string, string> {
   return {
@@ -22,11 +29,12 @@ function baseEnv(extra: Record<string, string> = {}): Record<string, string> {
     BB_CLIENT_SECRET: "test-client-secret",
     BB_BASE_URL: "http://127.0.0.1:1",
     HOST: "127.0.0.1",
+    DOTENV_PATH: EMPTY_DOTENV,
     ...extra,
   };
 }
 
-const sha = (value: unknown) =>
+const sha = (value: unknown): string =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 
 describe("registered MCP tools (stdio)", () => {
@@ -121,7 +129,14 @@ async function freePort(): Promise<number> {
   });
 }
 
-async function startHttp(extra: Record<string, string>) {
+interface HttpServer {
+  base: string;
+  port: number;
+  child: ChildProcess;
+  output: () => string;
+}
+
+async function startHttp(extra: Record<string, string>): Promise<HttpServer> {
   const port = await freePort();
   const child: ChildProcess = spawn(process.execPath, ENTRY, {
     env: baseEnv({ PORT: String(port), ...extra }),
@@ -142,7 +157,17 @@ async function startHttp(extra: Record<string, string>) {
   throw new Error(`server did not start: ${output}`);
 }
 
-async function snap(base: string, path: string, init: RequestInit = {}) {
+interface Snapshot {
+  status: number;
+  headers: Record<string, string>;
+  body: string;
+}
+
+async function snap(
+  base: string,
+  path: string,
+  init: RequestInit = {},
+): Promise<Snapshot> {
   const res = await fetch(base + path, { redirect: "manual", ...init });
   const headers: Record<string, string> = {};
   for (const name of ["content-type", "www-authenticate", "retry-after"]) {
@@ -454,13 +479,30 @@ describe("HTTP routes with OIDC", () => {
 });
 
 /** Run the server until it exits and return its exit code and fatal message. */
-async function startupFailure(extra: Record<string, string>) {
+async function startupFailure(
+  extra: Record<string, string>,
+): Promise<{ code: number | null; message: string | undefined }> {
   const child = spawn(process.execPath, ENTRY, {
     env: baseEnv({ PORT: String(await freePort()), ...extra }),
   });
   let stderr = "";
+  let stdout = "";
   child.stderr.on("data", (d) => (stderr += d));
-  const code = await new Promise((resolve) => child.on("close", resolve));
+  child.stdout.on("data", (d) => (stdout += d));
+  const exited = new Promise<number | null>((resolve) =>
+    child.on("close", (exitCode: number | null) => resolve(exitCode)),
+  );
+  let timedOut = false;
+  const deadline = setTimeout(() => {
+    timedOut = true;
+    child.kill();
+  }, STARTUP_FAILURE_DEADLINE_MS);
+  const code = await exited.finally(() => clearTimeout(deadline));
+  if (timedOut) {
+    throw new Error(
+      `server did not exit within ${STARTUP_FAILURE_DEADLINE_MS}ms: ${stdout}${stderr}`,
+    );
+  }
   return {
     code,
     message: stderr.split("\n").find((line) => line.includes("Error:")),

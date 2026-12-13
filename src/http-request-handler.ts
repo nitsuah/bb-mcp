@@ -365,7 +365,7 @@ export function createRequestHandler(
       try {
         writeSseEvent(res, "status", { step: "authorizing" });
 
-        const invoke = () =>
+        const invoke = (): ReturnType<typeof searchCourseMaterialsHandler> =>
           searchCourseMaterialsHandler({
             caller_identity: verifiedIdentity ?? {
               userId: url.searchParams.get("userId") ?? "sse-user",
