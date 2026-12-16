@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix: the promo image installs the browser that matches its renderer, so `promo/build.sh` can launch it.
 
 - OAuth: the browser authorization flow now sets a short-lived callback cookie, and `/oauth/callback` requires it before exchanging the code. `format=json` flows are unchanged.
+- Refactor: move the parent upcoming-assignments and announcements tools from `src/tools/parent.ts` into `src/tools/parent-activity.ts`, with shared helpers in `src/tools/parent-shared.ts`; the original re-exports them, no behavior change (#223).
 - Refactor: split `src/index.ts` into `server.ts`, `http-server.ts`, `http-request-handler.ts`, `oidc-failure-response.ts` and `tool-registrations/{index,shared}.ts`, with no behavior change; added process-level characterization tests for the registered tools and HTTP routes (#223).
 - Refactor: move the enrollment tools from `src/tools/admin.ts` into `src/tools/admin-enrollments.ts`; `admin.ts` re-exports them, no behavior change (#223).
 
