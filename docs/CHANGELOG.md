@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Pages: pin the showcase `expand.js` script to an immutable commit with a subresource integrity hash.
 - CI: run Semgrep against PRs and the current tree on a weekly schedule; run Gitleaks on PRs and scan full Git history weekly via the pinned shared workflow.
+- Refactor: move the grade update, delete and exempt tools from `src/tools/grade-writeback.ts` into `src/tools/grade-writeback-grades.ts`; the original re-exports them, no behavior change (#223).
 
 - CI: nightly journeys pin moved to nitsuah/.github#472: if the report upload fails, no issues are filed or closed.
 
