@@ -128,7 +128,6 @@ export function createRequestHandler(
 
     // ── Health ──
     if (req.method === "GET" && url.pathname === "/health") {
-      if (!(await gateUtilityRoute())) return;
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ status: "ok" }));
       return;
@@ -155,9 +154,15 @@ export function createRequestHandler(
 
     // ── OAuth authorization code flow ──
     if (req.method === "GET" && url.pathname === "/oauth/authorize") {
-      // On non-loopback deployments, both JSON and browser redirect flows
-      // require authentication. On loopback, they stay open for local tooling.
-      if (!(await gateUtilityRoute())) return;
+      // The browser redirect flow must work for real users without API
+      // headers, so it stays open (pending flows are capped). The JSON
+      // variant is programmatic and follows the utility-route gate.
+      if (
+        url.searchParams.get("format") === "json" &&
+        !(await gateUtilityRoute())
+      ) {
+        return;
+      }
       const bindToBrowser = url.searchParams.get("format") !== "json";
       if (bindToBrowser) {
         // The cookie is host-only, so start the flow on the host the
@@ -223,7 +228,6 @@ export function createRequestHandler(
 
     // ── OAuth callback ──
     if (req.method === "GET" && url.pathname === "/oauth/callback") {
-      if (!(await gateUtilityRoute())) return;
       const error = url.searchParams.get("error");
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
