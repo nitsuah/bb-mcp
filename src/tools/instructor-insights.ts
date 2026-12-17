@@ -10,6 +10,7 @@ import {
   checkCourseStaffEntitlement,
   parseIdentity,
 } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 
 // ── get_grade_distribution ────────────────────────────────────────────────────
@@ -94,7 +95,10 @@ export const getGradeDistributionSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string" },
       columnId: { type: "string" },
     },
@@ -162,7 +166,10 @@ export const getDiscussionSummarySchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string" },
       threadId: { type: "string" },
     },
@@ -238,7 +245,10 @@ export const getAtRiskStudentsSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string" },
       gradingThreshold: {
         type: "number",
@@ -325,7 +335,10 @@ export const draftAnnouncementSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string" },
       topic: {
         type: "string",

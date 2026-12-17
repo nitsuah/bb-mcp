@@ -11,6 +11,7 @@ import {
   checkCourseEntitlement,
   parseIdentity,
 } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 import type { BbAttempt } from "../types.js";
 
@@ -120,7 +121,10 @@ export const updateGradeSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       columnId: { type: "string", description: "Grade column ID" },
       userId: { type: "string", description: "Blackboard user ID" },
@@ -205,7 +209,10 @@ export const deleteGradeSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       columnId: { type: "string", description: "Grade column ID" },
       userId: { type: "string", description: "Blackboard user ID" },
@@ -278,7 +285,10 @@ export const exemptGradeSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       columnId: { type: "string", description: "Grade column ID" },
       userId: { type: "string", description: "Blackboard user ID" },

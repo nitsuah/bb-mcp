@@ -11,7 +11,7 @@ Last Updated: 2026-10-24
 
 ## Recently shipped (2026-10)
 
-- **Verified HTTP caller identity:** provider-neutral OIDC RS256 access-token verification against configured issuer, audience and JWKS; request-bound verified user identity and signed role/FERPA claims; mandatory OIDC on non-loopback deployments; direct and trusted-proxy mTLS modes. Blackboard OAuth remains separate because it authenticates Blackboard API sessions, not institutional end users.
+- **Verified HTTP caller identity:** provider-neutral OIDC RS256 access-token verification against configured issuer, audience and JWKS; request-bound verified user identity and signed role/FERPA claims; mandatory OIDC on non-loopback deployments; direct and trusted-proxy mTLS modes. Blackboard OAuth remains separate because it authenticates Blackboard API sessions, not institutional end users. Identity is always server-asserted: client-supplied `caller_identity` role/FERPA claims are ignored, a differing `userId` is refused, and loopback/stdio deployments without OIDC use operator-configured `BB_LOCAL_*` identity (default `student`, no FERPA).
 
 ## 2027 Q1 - Identity, Contracts & Event Foundations (Planned)
 

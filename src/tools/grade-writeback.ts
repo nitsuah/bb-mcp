@@ -10,6 +10,7 @@ import {
   checkCourseEntitlement,
   parseIdentity,
 } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 
 interface BbGradeColumn {
@@ -141,7 +142,10 @@ export const createAssignmentSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       title: { type: "string", description: "Assignment title" },
       instructions: {
@@ -245,7 +249,10 @@ export const createGradeColumnSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       name: { type: "string", description: "Name of the grade column" },
       description: {
@@ -332,7 +339,10 @@ export const getGradeColumnSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       columnId: { type: "string", description: "Grade column ID" },
     },

@@ -10,6 +10,7 @@ import {
   getLocalAuditLogEntries,
   parseIdentity,
 } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 
 interface BbUserListResult {
@@ -99,7 +100,10 @@ export const listUsersSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       limit: {
         type: "number",
         description: "Max results (1-1000)",
@@ -168,7 +172,10 @@ export const getUserSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       userId: { type: "string", description: "Blackboard user ID" },
     },
     required: ["caller_identity", "userId"],
@@ -298,7 +305,10 @@ export const listAuditLogsSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       limit: {
         type: "number",
         description: "Max results (1-500)",
