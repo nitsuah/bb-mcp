@@ -34,18 +34,12 @@ export const getAnnouncementsHandler = withMetrics(
 
     const announcements = await bbClient.getAnnouncements(args.courseId);
 
-    let filtered = announcements;
-    if (args.unreadOnly) {
-      // Assuming announcements have an 'unread' property or similar
-      filtered = announcements.filter((a) => a.unread ?? false);
-    }
-
     return {
       content: [
         {
           type: "text",
           text: JSON.stringify(
-            filtered.map((a) => ({
+            announcements.map((a) => ({
               id: a.id,
               title: a.title,
               body: a.body,
@@ -64,27 +58,16 @@ export const getAnnouncementsHandler = withMetrics(
 
 export const getAnnouncementsSchema = {
   name: "get_announcements",
-  description:
-    "Returns announcements for a course. Optional unread-only filter.",
+  description: "Returns announcements for a course.",
   inputSchema: {
     type: "object",
     properties: {
       caller_identity: {
         type: "object",
         description: CALLER_IDENTITY_DESCRIPTION,
-        properties: {
-          userId: { type: "string" },
-          role: { type: "string", enum: ["student", "instructor", "admin"] },
-          ferpa_authorized: { type: "boolean" },
-        },
-        required: ["userId", "role", "ferpa_authorized"],
       },
-      courseId: { type: "string", description: "Blackboard course ID" },
-      unreadOnly: {
-        type: "boolean",
-        description: "Return only unread announcements",
-        default: false,
-      },
+      courseId: { type: "string" },
+      unreadOnly: { type: "boolean", default: false },
     },
     required: ["caller_identity", "courseId"],
   },
