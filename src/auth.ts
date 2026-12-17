@@ -365,6 +365,9 @@ export function parseIdentity(raw: unknown): CallerIdentity {
   }
 
   const ignored: string[] = [];
+  if (typeof obj.userId === "string" && obj.userId !== resolved.userId) {
+    ignored.push("userId");
+  }
   if (typeof obj.role === "string" && obj.role !== resolved.role) {
     ignored.push("role");
   }

@@ -61,7 +61,9 @@ describe("server-asserted identity without OIDC", () => {
     parseIdentity(forged);
     expect(warn).toHaveBeenCalled();
     const logged = warn.mock.calls.flat().join(" ");
+    expect(logged).toContain("userId");
     expect(logged).toContain("role");
+    expect(logged).toContain("ferpa_authorized");
     expect(logged).not.toContain("attacker");
     expect(logged).not.toContain("admin");
   });
