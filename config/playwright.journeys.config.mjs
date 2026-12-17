@@ -73,6 +73,7 @@ export default defineConfig({
         // Server-asserted local identity: least-privileged student role, with
         // FERPA opted in so the role gate is the only cause of list_users refusals.
         BB_LOCAL_ROLE: "student",
+        BB_LOCAL_USER_ID: "journey-student-1",
         BB_LOCAL_FERPA_AUTHORIZED: "true",
         PUBLIC_BASE_URL: `http://127.0.0.1:${API_PORT}`,
       },
