@@ -305,7 +305,7 @@ Tool schemas still carry a `caller_identity` argument for protocol compatibility
 - **OIDC enabled:** the verified token claims plus `OIDC_ROLE_MAP`.
 - **No OIDC (loopback/stdio only):** the operator-configured local identity (`BB_LOCAL_ROLE`, `BB_LOCAL_USER_ID`, `BB_LOCAL_FERPA_AUTHORIZED`), which defaults to role `student` with FERPA access off.
 
-Any `userId`, `role` or `ferpa_authorized` a client sends is ignored (a warning naming the ignored fields, never their values, is logged). Only the informational `clientApp` label is read:
+Any `role` or `ferpa_authorized` a client sends is ignored (a warning naming the ignored fields, never their values, is logged). A `userId`, if sent, is only an expected-subject check: if it differs from the server-asserted user the call is refused. The informational `clientApp` label is also read:
 
 ```json
 { "caller_identity": { "clientApp": "agent-board" } }
