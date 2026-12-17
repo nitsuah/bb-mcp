@@ -14,6 +14,7 @@ const bbClientMock = {
   getCourse: vi.fn(),
   getAssignments: vi.fn(),
   getGrades: vi.fn(),
+  getColumnGrades: vi.fn(),
   getCourseContent: vi.fn(),
   getAnnouncements: vi.fn(),
   createAttempt: vi.fn(),
@@ -167,7 +168,7 @@ describe("student tools", () => {
       "../src/tools/student.js"
     );
 
-    bbClientMock.getGrades.mockResolvedValue([{ columnId: "col1", score: 88 }]);
+    bbClientMock.getColumnGrades.mockResolvedValue([]);
 
     const result = await getAssignmentFeedbackHandler({
       caller_identity: { userId: "u1", role: "student" },
@@ -183,8 +184,9 @@ describe("student tools", () => {
       "../src/tools/student.js"
     );
 
-    bbClientMock.getGrades.mockResolvedValue([
+    bbClientMock.getColumnGrades.mockResolvedValue([
       {
+        userId: "u1",
         columnId: "col1",
         score: 92,
         status: "GRADED",
@@ -211,8 +213,9 @@ describe("student tools", () => {
       "../src/tools/student.js"
     );
 
-    bbClientMock.getGrades.mockResolvedValue([
+    bbClientMock.getColumnGrades.mockResolvedValue([
       {
+        userId: "u1",
         columnId: "col1",
         score: 92,
         status: "GRADED",
