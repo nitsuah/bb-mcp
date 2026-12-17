@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   health:
-    uses: nitsuah/.github/.github/workflows/repo-health.yml@a0df8831f23a90459a86fb20db4b287e46cb4985 # main
+    uses: nitsuah/.github/.github/workflows/repo-health.yml@7a54057d10991dced51851898d357dd024428710 # main
     permissions:
       contents: read
       issues: write
