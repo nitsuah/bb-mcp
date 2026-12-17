@@ -12,6 +12,20 @@ const MTLS_MODES = [
 type ConfiguredMtlsMode = (typeof MTLS_MODES)[number];
 
 /** Parse the mTLS mode strictly so typos cannot silently disable certificate checks. */
+const LOCAL_ROLES = ["student", "instructor", "admin", "parent"] as const;
+
+/** Operator-configured role for loopback/stdio use; defaults to least privilege. */
+function parseLocalRole(raw: string | undefined): (typeof LOCAL_ROLES)[number] {
+  const value = (raw ?? "").trim().toLowerCase();
+  if (!value) return "student";
+  if ((LOCAL_ROLES as readonly string[]).includes(value)) {
+    return value as (typeof LOCAL_ROLES)[number];
+  }
+  throw new Error(
+    `BB_LOCAL_ROLE must be one of: ${LOCAL_ROLES.join(", ")} (got an unrecognized value).`,
+  );
+}
+
 function parseMtlsMode(raw: string | undefined): ConfiguredMtlsMode {
   const value = (raw ?? "disabled").trim();
   if (!(MTLS_MODES as readonly string[]).includes(value)) {
@@ -121,6 +135,15 @@ export const config = {
     // gate's introduction, but strongly recommended for anything reachable
     // beyond localhost — startHttpServer logs a warning when it's unset.
     mcpApiKey: process.env.MCP_API_KEY ?? null,
+    // Server-asserted identity for loopback/stdio deployments without OIDC.
+    // Request-supplied caller_identity is never trusted for authorization;
+    // the principal comes from operator config here. Defaults are the least
+    // privileged: role "student", FERPA not authorized.
+    localIdentity: {
+      userId: process.env.BB_LOCAL_USER_ID?.trim() || "local-operator",
+      role: parseLocalRole(process.env.BB_LOCAL_ROLE),
+      ferpaAuthorized: process.env.BB_LOCAL_FERPA_AUTHORIZED === "true",
+    },
     // Any tool that returns another person's PII (names, IDs, emails,
     // grades) requires an explicit ferpa_authorized=true assertion from the
     // calling client, on top of the role check. This set is mandatory and

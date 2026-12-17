@@ -330,7 +330,7 @@ describe("HTTP routes with an API key", () => {
           "status": 401,
         },
         "sseNoQuery": {
-          "body": "{"error":"Missing required query parameter: query","example":"/sse/search-course-materials?query=syllabus&userId=student-1&role=student"}",
+          "body": "{"error":"Missing required query parameter: query","example":"/sse/search-course-materials?query=syllabus"}",
           "headers": {
             "content-type": "application/json",
           },
@@ -340,10 +340,10 @@ describe("HTTP routes with an API key", () => {
     `);
   });
 
-  it("streams an SSE search, defaulting an unknown role to student", async () => {
+  it("streams an SSE search, ignoring query-supplied identity (least-privileged local role)", async () => {
     const res = await snap(
       server.base,
-      "/sse/search-course-materials?query=syllabus&role=bogus&userId=s1",
+      "/sse/search-course-materials?query=syllabus&role=admin&userId=s1&ferpa_authorized=true",
       { headers: auth },
     );
     expect(res).toMatchInlineSnapshot(`
@@ -575,7 +575,7 @@ describe("loopback server without a key", () => {
     server.child.kill();
     expect(server.output().replaceAll(String(server.port), "PORT"))
       .toMatchInlineSnapshot(`
-      "WARNING: MCP_API_KEY is not set. This is only safe because this server is listening on loopback ("127.0.0.1"); on any other host this server refuses to start without a key. The /mcp endpoint accepts requests from anyone who can reach this port with no credential check, and every tool call trusts whatever caller_identity (userId, role, ferpa_authorized) the request supplies.
+      "WARNING: MCP_API_KEY is not set. This is only safe because this server is listening on loopback ("127.0.0.1"); on any other host this server refuses to start without a key. The /mcp endpoint accepts requests from anyone who can reach this port with no credential check; tool calls run as the operator-configured local identity (BB_LOCAL_ROLE / BB_LOCAL_FERPA_AUTHORIZED, default student without FERPA access), never as a caller-supplied identity.
       blackboard-learn-mcp HTTP server listening on 127.0.0.1:PORT
         MCP endpoint : http://localhost:PORT/mcp
         Health       : http://localhost:PORT/health

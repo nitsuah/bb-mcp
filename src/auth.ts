@@ -5,8 +5,8 @@
  * access token at the transport boundary. AsyncLocalStorage binds that
  * verified principal to tool execution; caller_identity body claims cannot
  * elevate the role or FERPA flag. Network-reachable binds require OIDC.
- * Loopback-only stdio/local deployments retain the legacy caller_identity
- * contract for compatibility and should only be used with trusted local clients.
+ * Loopback-only stdio/local deployments use an operator-configured local
+ * identity (BB_LOCAL_*); caller_identity is never trusted for authorization.
  *
  * This module additionally enforces:
  *   1. Role-based access control for each tool.
@@ -212,7 +212,7 @@ export function checkAuthorization(ctx: AuthContext): void {
     auditLog("access.denied", ctx, "FERPA authorization required");
     throw new AuthorizationError(
       `Tool "${toolName}" accesses protected student data. ` +
-        "The calling application must assert ferpa_authorized=true after verifying user identity.",
+        "The server must assert ferpa_authorized=true (signed OIDC claim, or BB_LOCAL_FERPA_AUTHORIZED=true for local use).",
     );
   }
 
@@ -305,7 +305,7 @@ export async function checkCourseEntitlement(
     throw new AuthorizationError(
       allowedCourseRoles === GRADE_MANAGING_COURSE_ROLES
         ? `Caller is not entitled to manage grades in course "${courseId}". ` +
-            "The caller_identity.userId must be enrolled in this course as Instructor, TeachingAssistant, or CourseBuilder."
+            "The authenticated user must be enrolled in this course as Instructor, TeachingAssistant, or CourseBuilder."
         : `Caller is not entitled to access course "${courseId}".`,
     );
   }
@@ -328,57 +328,59 @@ export function checkCourseStaffEntitlement(
 }
 
 /**
- * Parse the `caller_identity` argument that every tool must include.
- * Returns a validated CallerIdentity or throws a descriptive error.
+ * Resolve the principal for a tool call. Identity is asserted by the server,
+ * never by the caller:
+ *  - OIDC: the verified token principal (signed claims + OIDC_ROLE_MAP).
+ *  - No OIDC (loopback/stdio only): the operator-configured local identity
+ *    (BB_LOCAL_ROLE / BB_LOCAL_USER_ID / BB_LOCAL_FERPA_AUTHORIZED), which
+ *    defaults to role "student" with FERPA not authorized.
+ * The `caller_identity` argument is accepted for protocol compatibility but
+ * its userId, role and ferpa_authorized are ignored. Only clientApp (an
+ * informational label) is read from it.
  */
 export function parseIdentity(raw: unknown): CallerIdentity {
-  if (!raw || typeof raw !== "object") {
-    throw new AuthorizationError(
-      "caller_identity is required. Provide { userId, role } at minimum.",
-    );
-  }
+  const obj =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const clientApp =
+    typeof obj.clientApp === "string" ? obj.clientApp : undefined;
 
-  const obj = raw as Record<string, unknown>;
   const verified = getVerifiedIdentity();
+  let resolved: CallerIdentity;
   if (verified) {
-    // In HTTP OIDC mode, the signed token is authoritative. Reject explicit
-    // contradictions so forged caller_identity claims are visible, and never
-    // let a body-supplied FERPA assertion elevate the verified principal.
-    if (typeof obj.userId === "string" && obj.userId !== verified.userId) {
-      throw new AuthorizationError(
-        "caller_identity.userId does not match the verified OIDC subject.",
-      );
-    }
-    if (typeof obj.role === "string" && obj.role !== verified.role) {
-      throw new AuthorizationError(
-        "caller_identity.role does not match the verified OIDC role.",
-      );
-    }
-    if (obj.ferpa_authorized === true && !verified.ferpa_authorized) {
-      throw new AuthorizationError(
-        "caller_identity.ferpa_authorized cannot elevate the verified OIDC principal.",
-      );
-    }
-    return { ...verified };
+    resolved = { ...verified };
+  } else if (isOidcConfigured()) {
+    // OIDC is enabled but this call carries no verified principal: never
+    // fall back to a local identity.
+    throw new AuthorizationError(
+      "A verified OIDC identity is required for this request.",
+    );
+  } else {
+    const local = config.security.localIdentity;
+    resolved = {
+      userId: local.userId,
+      role: local.role,
+      ferpa_authorized: local.ferpaAuthorized,
+      clientApp,
+    };
   }
 
-  if (!obj.userId || typeof obj.userId !== "string") {
-    throw new AuthorizationError(
-      "caller_identity.userId must be a non-empty string.",
+  const ignored: string[] = [];
+  if (typeof obj.role === "string" && obj.role !== resolved.role) {
+    ignored.push("role");
+  }
+  if (obj.ferpa_authorized === true && !resolved.ferpa_authorized) {
+    ignored.push("ferpa_authorized");
+  }
+  if (ignored.length > 0) {
+    // Field names only: never echo caller-supplied values.
+    console.warn(
+      `caller_identity fields ignored (identity is server-asserted): ${ignored.join(", ")}`,
     );
   }
+  return resolved;
+}
 
-  const validRoles: Role[] = ["student", "instructor", "admin", "parent"];
-  if (!validRoles.includes(obj.role as Role)) {
-    throw new AuthorizationError(
-      `caller_identity.role must be one of: ${validRoles.join(", ")}.`,
-    );
-  }
-
-  return {
-    userId: obj.userId,
-    role: obj.role as Role,
-    ferpa_authorized: obj.ferpa_authorized === true,
-    clientApp: typeof obj.clientApp === "string" ? obj.clientApp : undefined,
-  };
+function isOidcConfigured(): boolean {
+  const { issuer, audience, jwksUri } = config.oidc;
+  return Boolean(issuer || audience || jwksUri);
 }
