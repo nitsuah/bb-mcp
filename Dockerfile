@@ -50,7 +50,7 @@ COPY --from=builder /app/dist ./dist
 
 # The container listens on all of its own interfaces; the published port is
 # bound to loopback by default in config/docker-compose.yml.
-ENV HOST=0.0.0.0
+# HOST defaults to 127.0.0.1 in config; docker-compose publishes to 127.0.0.1 by default.
 EXPOSE 3100
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
