@@ -334,9 +334,12 @@ export function checkCourseStaffEntitlement(
  *  - No OIDC (loopback/stdio only): the operator-configured local identity
  *    (BB_LOCAL_ROLE / BB_LOCAL_USER_ID / BB_LOCAL_FERPA_AUTHORIZED), which
  *    defaults to role "student" with FERPA not authorized.
- * The `caller_identity` argument is accepted for protocol compatibility but
- * its userId, role and ferpa_authorized are ignored. Only clientApp (an
- * informational label) is read from it.
+ * The `caller_identity` argument is accepted for protocol compatibility. Its
+ * role and ferpa_authorized are ignored (and logged by field name). A userId,
+ * if sent, is an expected-subject check: it must match the server-asserted
+ * principal or the call is refused, so a client never silently acts as, or
+ * reads data for, a different user than it named. clientApp is an
+ * informational label.
  */
 export function parseIdentity(raw: unknown): CallerIdentity {
   const obj =
@@ -364,10 +367,14 @@ export function parseIdentity(raw: unknown): CallerIdentity {
     };
   }
 
-  const ignored: string[] = [];
   if (typeof obj.userId === "string" && obj.userId !== resolved.userId) {
-    ignored.push("userId");
+    // Never echo either value: the message names only the fix.
+    throw new AuthorizationError(
+      "caller_identity.userId does not match the server-asserted identity. Omit userId, or (local mode) set BB_LOCAL_USER_ID to that Blackboard user ID.",
+    );
   }
+
+  const ignored: string[] = [];
   if (typeof obj.role === "string" && obj.role !== resolved.role) {
     ignored.push("role");
   }

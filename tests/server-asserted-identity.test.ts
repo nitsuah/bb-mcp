@@ -33,8 +33,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Forged privilege claims with no userId: those must be ignored, not trusted.
 const forged = {
-  userId: "attacker",
   role: "admin",
   ferpa_authorized: true,
   clientApp: "test",
@@ -46,7 +46,33 @@ describe("server-asserted identity without OIDC", () => {
     const identity = parseIdentity(forged);
     expect(identity.role).toBe("student");
     expect(identity.ferpa_authorized).toBe(false);
-    expect(identity.userId).not.toBe("attacker");
+    expect(identity.userId).toBe("local-operator");
+  });
+
+  it("refuses a userId that names someone other than the server-asserted user", async () => {
+    const { parseIdentity, AuthorizationError } =
+      await import("../src/auth.js");
+    let err: unknown;
+    try {
+      parseIdentity({ ...forged, userId: "attacker" });
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(AuthorizationError);
+    expect(String((err as Error).message)).toContain("BB_LOCAL_USER_ID");
+    expect(String((err as Error).message)).not.toContain("attacker");
+    expect(String((err as Error).message)).not.toContain("local-operator");
+  });
+
+  it("accepts a userId that matches the operator-configured user", async () => {
+    process.env.BB_LOCAL_USER_ID = "bbuser123";
+    const { parseIdentity } = await import("../src/auth.js");
+    expect(parseIdentity({ userId: "bbuser123", role: "admin" })).toMatchObject(
+      {
+        userId: "bbuser123",
+        role: "student",
+      },
+    );
   });
 
   it("does not require caller_identity to be well-formed", async () => {
@@ -61,7 +87,6 @@ describe("server-asserted identity without OIDC", () => {
     parseIdentity(forged);
     expect(warn).toHaveBeenCalled();
     const logged = warn.mock.calls.flat().join(" ");
-    expect(logged).toContain("userId");
     expect(logged).toContain("role");
     expect(logged).toContain("ferpa_authorized");
     expect(logged).not.toContain("attacker");
@@ -86,7 +111,7 @@ describe("server-asserted identity without OIDC", () => {
     process.env.BB_LOCAL_FERPA_AUTHORIZED = "true";
     const { parseIdentity, checkAuthorization } =
       await import("../src/auth.js");
-    const identity = parseIdentity({ userId: "x", role: "student" });
+    const identity = parseIdentity({ userId: "operator-1", role: "student" });
     expect(identity).toMatchObject({
       userId: "operator-1",
       role: "admin",
@@ -126,6 +151,23 @@ describe("server-asserted identity with OIDC", () => {
       parseIdentity(forged),
     );
     expect(identity).toMatchObject(verified);
+  });
+
+  it("refuses a body userId that differs from the verified token subject", async () => {
+    const { parseIdentity, AuthorizationError } =
+      await import("../src/auth.js");
+    const { runWithVerifiedIdentity } =
+      await import("../src/request-identity.js");
+    expect(() =>
+      runWithVerifiedIdentity(verified, () =>
+        parseIdentity({ userId: "someone-else", role: "student" }),
+      ),
+    ).toThrow(AuthorizationError);
+    expect(
+      runWithVerifiedIdentity(verified, () =>
+        parseIdentity({ userId: "oidc-sub-1", role: "admin" }),
+      ),
+    ).toMatchObject(verified);
   });
 
   it("ignores conflicting body claims instead of trusting them, even if they match nothing", async () => {

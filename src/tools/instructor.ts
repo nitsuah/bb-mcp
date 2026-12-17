@@ -10,6 +10,7 @@ import {
   checkCourseStaffEntitlement,
   parseIdentity,
 } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 
 // ── list_roster ───────────────────────────────────────────────────────────
@@ -67,7 +68,10 @@ export const listRosterSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string" },
     },
     required: ["caller_identity", "courseId"],
@@ -189,7 +193,10 @@ export const getGradesSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string" },
       userId: { type: "string" },
       columnId: { type: "string" },
@@ -264,7 +271,10 @@ export const getSubmissionStatusSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string" },
       columnId: { type: "string" },
     },

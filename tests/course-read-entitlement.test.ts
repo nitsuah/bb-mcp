@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CallerIdentity } from "../src/auth.js";
 
 beforeAll(() => {
   process.env.BB_CLIENT_ID ??= "test-client-id";
@@ -31,19 +32,26 @@ const loaders: Record<string, () => Promise<any>> = {
   shared: () => import("../src/tools/shared.js"),
 };
 
-const instructor = { userId: "u1", role: "instructor" };
-const student = { userId: "u1", role: "student" };
+const instructor: Principal = { userId: "u1", role: "instructor" };
+const student: Principal = { userId: "u1", role: "student" };
 const C = "course-x";
 
 // Identity is server-asserted, so bind the principal the way the HTTP
 // boundary does after OIDC verification.
-async function asVerified<T>(identity: any, fn: () => Promise<T>): Promise<T> {
+type Principal = Pick<CallerIdentity, "userId" | "role">;
+
+async function asVerified<T>(
+  identity: Principal,
+  fn: () => Promise<T>,
+): Promise<T> {
   const { runWithVerifiedIdentity } =
     await import("../src/request-identity.js");
   return runWithVerifiedIdentity({ ...identity, ferpa_authorized: true }, fn);
 }
 
-const cases: Array<[string, string, string, Record<string, unknown>, any]> = [
+const cases: Array<
+  [string, string, string, Record<string, unknown>, Principal]
+> = [
   [
     "list_roster",
     "instructor",

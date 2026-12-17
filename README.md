@@ -97,14 +97,17 @@ Runs on your machine over stdio. Needs Node.js 20.19 or newer, git, and REST app
          "env": {
            "BB_CLIENT_ID": "your-client-id",
            "BB_CLIENT_SECRET": "your-client-secret",
-           "BB_BASE_URL": "https://your-instance.blackboard.com"
+           "BB_BASE_URL": "https://your-instance.blackboard.com",
+           "BB_LOCAL_USER_ID": "your-blackboard-user-id"
          }
        }
      }
    }
    ```
 
-5. Restart the client and ask: "What do I have due this week? My Blackboard user ID is bbuser123 and my role is student."
+   `BB_LOCAL_USER_ID` is the Blackboard user every call acts as in this local (non-OIDC) setup; the server never takes the user from the prompt. Add `"BB_LOCAL_ROLE": "instructor"` (or `admin`/`parent`) and `"BB_LOCAL_FERPA_AUTHORIZED": "true"` only if that account needs them.
+
+5. Restart the client and ask: "What do I have due this week?" To confirm the user is right, ask "Which courses am I enrolled in?": that lists your own enrollments, unlike the `--probe` check, which only proves the application credentials work.
 
 To run the HTTP server on loopback instead, use `node dist/index.js`, then open `http://localhost:3100/health`.
 
@@ -266,7 +269,7 @@ Copy `.env.example` to `.env` and set:
 | `TRUST_PROXY_TLS` | Alternative to `TLS_CERT_PATH`/`TLS_KEY_PATH` | Set to `true` when a trusted TLS-terminating reverse proxy (nginx, Traefik, Caddy, etc.) shares this process's network namespace. **This overrides `HOST` and forces the server to actually bind to loopback** rather than merely asserting a proxy exists — a configured `HOST` would otherwise remain a second, unprotected path straight to this plain-HTTP listener. Remote clients cannot reach the loopback listener directly. **Loopback is not process-level isolation**: any process in the same network namespace can connect, so use this mode only when every process in that namespace is trusted and the proxy strips/replaces the client-certificate header. Without this or `TLS_CERT_PATH`/`TLS_KEY_PATH`, the server refuses to start on a non-loopback `HOST`. |
 | `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_JWKS_URI` | Required for non-loopback deployments | Validate signed RS256 bearer access tokens against the configured issuer, API audience, and JWKS endpoint. Set all three together; provider-specific SDKs are not required. |
 | `BB_LOCAL_ROLE` | — | Role used for every tool call when OIDC is not enabled (loopback/stdio only): `student` (default), `instructor`, `admin`, or `parent`. An unrecognized value stops startup. Ignored on OIDC deployments, where identity comes only from the verified token. |
-| `BB_LOCAL_USER_ID` | — | User ID reported for the local identity when OIDC is not enabled (default `local-operator`). |
+| `BB_LOCAL_USER_ID` | — | Blackboard user ID that every tool call acts as when OIDC is not enabled (default `local-operator`). It selects whose data user-scoped tools read, e.g. `get_my_courses` requests `/users/<id>/courses`, so set it to the real Blackboard user. A `caller_identity.userId` that differs from it is refused. |
 | `BB_LOCAL_FERPA_AUTHORIZED` | — | Set to `true` to authorize FERPA-restricted tools for the local identity when OIDC is not enabled. Default off. |
 | `OIDC_USER_ID_CLAIM` | — | Claim path for stable end-user ID (default `sub`). |
 | `OIDC_ROLE_CLAIM` | — | Claim path containing the role or group values (default `role`). |
@@ -410,7 +413,7 @@ When OIDC is enabled, send the user's access token as `Authorization: Bearer <OI
 Loopback-only deployments can run without OIDC using the operator-configured local identity (`BB_LOCAL_*`). It is not permitted on network-reachable binds, and client-supplied identity is never used.
 
 Once authenticated, the authorization layer enforces:
-1. **Server-asserted identity** — `caller_identity.userId`, `role`, and `ferpa_authorized` are never trusted. In OIDC mode the principal comes from signed claims and `OIDC_ROLE_MAP`; without OIDC it comes from `BB_LOCAL_*` operator config (default `student`, no FERPA). Conflicting client claims are ignored and logged.
+1. **Server-asserted identity** — `caller_identity.userId`, `role`, and `ferpa_authorized` are never trusted. In OIDC mode the principal comes from signed claims and `OIDC_ROLE_MAP`; without OIDC it comes from `BB_LOCAL_*` operator config (default `student`, no FERPA). Conflicting client `role`/`ferpa_authorized` claims are ignored and logged; a `userId` that differs from the server-asserted user is refused, so a client never acts for a different user than it named.
 2. **Rate gate** — per-role, per-minute call limits prevent bulk data extraction; 429 responses include a retry-after interval.
 3. **Role gate** — instructor-only tools reject student callers; unknown tools are denied by default.
 4. **FERPA gate** — protected student-data tools require a signed, server-verified `ferpa_authorized: true` claim in OIDC mode, or `BB_LOCAL_FERPA_AUTHORIZED=true` for a local deployment.
