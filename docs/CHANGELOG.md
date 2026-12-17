@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- Security: address all 5 GHSA advisories — course resource now requires verified identity + course membership (GHSA-gc2p-2957-h972); read tools enforce per-course entitlement (GHSA-rp8q-xgh4-g7x7); OIDC requires explicit role map, non-loopback fails closed (GHSA-q39p-mrp4-qvfw); /health, /metrics, /manifest, /oauth/* gated by auth (GHSA-rwcr-77cg-2h8j); Docker default HOST=127.0.0.1, compose publishes to loopback (GHSA-2fw8-64fq-83w4)
+- Security: address GHSA-rwcr-77cg-2h8j and GHSA-2fw8-64fq-83w4 — /health, /metrics, /manifest, /oauth/* gated by auth (GHSA-rwcr-77cg-2h8j); Docker default HOST=0.0.0.0 (container reachable), host publication restricted by BIND_ADDRESS=127.0.0.1 (GHSA-2fw8-64fq-83w4). Other GHSA mitigations (course entitlement GHSA-gc2p-2957-h972, read-tool IDOR GHSA-rp8q-xgh4-g7x7, OIDC role-map GHSA-q39p-mrp4-qvfw) were already present in the codebase.
 - Security: the Docker images now run as the unprivileged `node` user. If you mount TLS keys or certificates into the container, make sure that user (uid 1000) can read them.
 - CI: pin the remaining GitHub Actions to commit SHAs and add a 7-day Dependabot cooldown, clearing the Semgrep findings on `main`.
 - Fix: the promo image installs the browser that matches its renderer, so `promo/build.sh` can launch it.
