@@ -66,7 +66,7 @@ describe("registered MCP tools (stdio)", () => {
           "get_course_content 4820f4f1158008f7",
           "get_course_contents 5dba4d640e242e62",
           "get_assignment_feedback c45e90ac7f9657eb",
-          "get_announcements b8ba0c19a22e5ad2",
+          "get_announcements 879a012ca905678d",
           "create_assignment_submission 14e5295a35fca230",
           "list_roster 144d34902ff67b6b",
           "get_grades 778b19694da02e56",
@@ -101,7 +101,7 @@ describe("registered MCP tools (stdio)", () => {
           "delete_webhook_subscription ec68f3dfcf3bd4dc",
         ]
       `);
-    expect(sha(tools)).toMatchInlineSnapshot(`"3ad1c65feb645b74"`);
+    expect(sha(tools)).toMatchInlineSnapshot(`"605daba504e62acc"`);
   });
 
   it("registers the course resource", async () => {
@@ -418,7 +418,7 @@ describe("HTTP routes with an API key", () => {
       .split("\n")
       .find((line) => line.startsWith("data:"))!;
     expect(sha(JSON.parse(data.slice(5)).result.tools)).toMatchInlineSnapshot(
-      `"6612b1d91641f4fe"`,
+      `"f6e051adf33edfc2"`,
     );
   });
 });
