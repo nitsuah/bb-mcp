@@ -9,6 +9,7 @@ import {
   checkCourseMemberEntitlement,
   parseIdentity,
 } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 
 export const SearchCourseMaterialsInput = z.object({
@@ -84,7 +85,10 @@ export const searchCourseMaterialsSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       query: { type: "string", description: "Search query" },
       courseId: {
         type: "string",

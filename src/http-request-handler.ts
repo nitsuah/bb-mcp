@@ -26,7 +26,7 @@ import {
 import { authenticateOidcRequest, isOidcEnabled } from "./oidc-auth.js";
 import { respondToOidcAuthFailure } from "./oidc-failure-response.js";
 import { runWithVerifiedIdentity } from "./request-identity.js";
-import { chunkText, writeSseEvent, isTruthy } from "./http-utils.js";
+import { chunkText, writeSseEvent } from "./http-utils.js";
 import { searchCourseMaterialsHandler } from "./tools/shared.js";
 import { buildServer } from "./server.js";
 
@@ -293,9 +293,8 @@ export function createRequestHandler(
       req.method === "GET" &&
       url.pathname === "/sse/search-course-materials"
     ) {
-      // Same gate as /mcp — this route builds caller_identity straight from
-      // query parameters with no other verification, so without this check
-      // it would accept forged identity claims from anyone who can reach it.
+      // Same gate as /mcp — this route must not be reachable without
+      // authentication. Identity is never read from query parameters.
       let verifiedIdentity:
         Awaited<ReturnType<typeof authenticateOidcRequest>> | undefined;
       if (isOidcEnabled(config.oidc)) {
@@ -333,22 +332,15 @@ export function createRequestHandler(
         res.end(
           JSON.stringify({
             error: "Missing required query parameter: query",
-            example:
-              "/sse/search-course-materials?query=syllabus&userId=student-1&role=student",
+            example: "/sse/search-course-materials?query=syllabus",
           }),
         );
         return;
       }
 
-      const roleRaw = (
-        verifiedIdentity?.role ??
-        url.searchParams.get("role") ??
-        "student"
-      ).toLowerCase();
-      const role =
-        roleRaw === "instructor" || roleRaw === "admin" || roleRaw === "parent"
-          ? roleRaw
-          : "student";
+      // Identity is server-asserted: the verified OIDC principal, or the
+      // operator-configured local identity. Query parameters never set it.
+      const role = verifiedIdentity?.role ?? config.security.localIdentity.role;
 
       res.writeHead(200, {
         "Content-Type": "text/event-stream",
@@ -368,11 +360,6 @@ export function createRequestHandler(
         const invoke = (): ReturnType<typeof searchCourseMaterialsHandler> =>
           searchCourseMaterialsHandler({
             caller_identity: verifiedIdentity ?? {
-              userId: url.searchParams.get("userId") ?? "sse-user",
-              role,
-              ferpa_authorized: isTruthy(
-                url.searchParams.get("ferpa_authorized"),
-              ),
               clientApp: url.searchParams.get("clientApp") ?? "bb-mcp-sse",
             },
             query,

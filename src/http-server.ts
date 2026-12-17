@@ -92,9 +92,9 @@ export async function startHttpServer(): Promise<void> {
         `server is listening on loopback ("${listenHost}"); on any other ` +
         "host this server refuses to start without a key. The /mcp " +
         "endpoint accepts requests from anyone who can reach this port " +
-        "with no credential check, and every tool call trusts whatever " +
-        "caller_identity (userId, role, ferpa_authorized) the request " +
-        "supplies.",
+        "with no credential check; tool calls run as the operator-configured " +
+        "local identity (BB_LOCAL_ROLE / BB_LOCAL_FERPA_AUTHORIZED, default " +
+        "student without FERPA access), never as a caller-supplied identity.",
     );
   }
 

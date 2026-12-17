@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { bbClient } from "../bb-client.js";
 import { checkAuthorization, parseIdentity } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 
 interface BbEnrollmentListResult {
@@ -142,7 +143,10 @@ export const listEnrollmentsSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: {
         type: "string",
         description: "Blackboard course ID (optional)",
@@ -223,7 +227,10 @@ export const createEnrollmentSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       userId: { type: "string", description: "Blackboard user ID" },
       role: {
@@ -319,7 +326,10 @@ export const updateEnrollmentSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       userId: { type: "string", description: "Blackboard user ID" },
       role: {
@@ -389,7 +399,10 @@ export const deleteEnrollmentSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       userId: { type: "string", description: "Blackboard user ID" },
     },

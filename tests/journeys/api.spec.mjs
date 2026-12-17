@@ -207,8 +207,10 @@ test(
       null,
       "list_users as a student returns the RBAC error",
       async () => {
-        // ferpa_authorized is true so the FERPA gate (checked first) passes and
-        // the role gate is the only possible cause of the refusal.
+        // The journey server opts into FERPA via BB_LOCAL_FERPA_AUTHORIZED, so
+        // the FERPA gate (checked first) passes and the role gate is the only
+        // possible cause of the refusal. The caller_identity role/FERPA claims
+        // are ignored; its userId matches BB_LOCAL_USER_ID, so it is accepted.
         const res = await request.post("/mcp", {
           headers: session.headers,
           data: {

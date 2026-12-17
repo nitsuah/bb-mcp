@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { bbClient } from "../bb-client.js";
 import { checkAuthorization, parseIdentity } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 
 interface BbWebhookSubscription {
@@ -107,7 +108,10 @@ export const listWebhookSubscriptionsSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       limit: {
         type: "number",
         description: "Max results (1-100)",
@@ -193,7 +197,10 @@ export const getWebhookSubscriptionSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       subscriptionId: {
         type: "string",
         description: "Webhook subscription ID",
@@ -284,7 +291,10 @@ export const createWebhookSubscriptionSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       url: {
         type: "string",
         description: "URL to receive webhook events",
@@ -404,7 +414,10 @@ export const updateWebhookSubscriptionSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       subscriptionId: {
         type: "string",
         description: "Webhook subscription ID",
@@ -503,7 +516,10 @@ export const deleteWebhookSubscriptionSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       subscriptionId: {
         type: "string",
         description: "Webhook subscription ID",

@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { bbClient } from "../bb-client.js";
 import { checkAuthorization, parseIdentity } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 import { resolveChildren } from "./parent-shared.js";
 
@@ -132,7 +133,10 @@ export const getChildrenUpcomingAssignmentsSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       childUserId: {
         type: "string",
         description: "Blackboard user ID of the child (optional)",
@@ -258,7 +262,10 @@ export const getChildrenAnnouncementsSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       childUserId: {
         type: "string",
         description: "Blackboard user ID of the child (optional)",

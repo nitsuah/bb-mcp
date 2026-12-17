@@ -10,6 +10,7 @@ import {
   checkCourseMemberEntitlement,
   parseIdentity,
 } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 import type { BbAssignment } from "../types.js";
 
@@ -58,14 +59,13 @@ export const getMyCoursesSchema = {
     properties: {
       caller_identity: {
         type: "object",
-        description: "Identity of the caller. Must include userId and role.",
+        description: CALLER_IDENTITY_DESCRIPTION,
         properties: {
           userId: { type: "string" },
           role: { type: "string", enum: ["student", "instructor", "admin"] },
           ferpa_authorized: { type: "boolean" },
           clientApp: { type: "string" },
         },
-        required: ["userId", "role"],
       },
     },
     required: ["caller_identity"],
@@ -169,7 +169,10 @@ export const getUpcomingAssignmentsSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: {
         type: "string",
         description: "Blackboard course ID (optional)",
@@ -242,7 +245,10 @@ export const getMyGradesSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: {
         type: "string",
         description: "Blackboard course ID (optional)",
@@ -314,7 +320,10 @@ export const getCourseContentSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       searchQuery: { type: "string", description: "Keyword search (optional)" },
     },
@@ -399,7 +408,10 @@ export const getAssignmentFeedbackSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string" },
       columnId: {
         type: "string",
@@ -462,7 +474,10 @@ export const getAnnouncementsSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string" },
       unreadOnly: { type: "boolean", default: false },
     },
@@ -531,7 +546,10 @@ export const createAssignmentSubmissionSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       courseId: { type: "string", description: "Blackboard course ID" },
       columnId: {
         type: "string",

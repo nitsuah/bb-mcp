@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { bbClient } from "../bb-client.js";
 import { checkAuthorization, parseIdentity } from "../auth.js";
+import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
 import { withMetrics } from "../metrics.js";
 import { resolveChildren, CHILD_RELATIONSHIP_NOTE } from "./parent-shared.js";
 
@@ -61,7 +62,10 @@ export const getMyChildrenSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
     },
     required: ["caller_identity"],
   },
@@ -150,7 +154,10 @@ export const getChildrenCoursesSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       childUserId: {
         type: "string",
         description: "Blackboard user ID of the child (optional)",
@@ -268,7 +275,10 @@ export const getChildrenGradesSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      caller_identity: { type: "object", required: ["userId", "role"] },
+      caller_identity: {
+        type: "object",
+        description: CALLER_IDENTITY_DESCRIPTION,
+      },
       childUserId: {
         type: "string",
         description: "Blackboard user ID of the child (optional)",
