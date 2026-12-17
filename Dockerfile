@@ -48,13 +48,13 @@ RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
 
-# The container listens on all of its own interfaces; the published port is
-# bound to loopback by default in config/docker-compose.yml.
-# HOST defaults to 127.0.0.1 in config; docker-compose publishes to 127.0.0.1 by default.
+# The container listens on all container interfaces so the published port reaches it.
+# Host port publication is restricted by BIND_ADDRESS in docker-compose.yml (defaults to 127.0.0.1).
+ENV HOST=0.0.0.0
 EXPOSE 3100
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3100/health', (r) => { r.resume(); r.on('end', () => process.exit(r.statusCode === 200 ? 0 : 1)); }).on('error', () => process.exit(1))"
+  CMD node -e "require('http').get('http://localhost:3100/health/live', (r) => { r.resume(); r.on('end', () => process.exit(r.statusCode === 200 ? 0 : 1)); }).on('error', () => process.exit(1))"
 
 USER node
 

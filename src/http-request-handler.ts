@@ -126,7 +126,14 @@ export function createRequestHandler(
       }
     };
 
-    // ── Health ──
+    // ── Liveness probe (no auth, for container health checks) ──
+    if (req.method === "GET" && url.pathname === "/health/live") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ status: "ok" }));
+      return;
+    }
+
+    // ── Health (auth-gated for external access) ──
     if (req.method === "GET" && url.pathname === "/health") {
       if (!(await gateUtilityRoute())) return;
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -155,10 +162,13 @@ export function createRequestHandler(
 
     // ── OAuth authorization code flow ──
     if (req.method === "GET" && url.pathname === "/oauth/authorize") {
-      // On non-loopback deployments, both JSON and browser redirect flows
-      // require authentication. On loopback, they stay open for local tooling.
-      if (!(await gateUtilityRoute())) return;
-      const bindToBrowser = url.searchParams.get("format") !== "json";
+      // Browser-initiated flow: allow without API auth for browser navigation.
+      // JSON format (programmatic) still requires utility route auth.
+      const format = url.searchParams.get("format");
+      const bindToBrowser = format !== "json";
+
+      if (!bindToBrowser && !(await gateUtilityRoute())) return;
+
       if (bindToBrowser) {
         // The cookie is host-only, so start the flow on the host the
         // authorization server will send the browser back to.
@@ -193,7 +203,6 @@ export function createRequestHandler(
         }
         throw flowError;
       }
-      const format = url.searchParams.get("format");
 
       if (format === "json") {
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -223,7 +232,14 @@ export function createRequestHandler(
 
     // ── OAuth callback ──
     if (req.method === "GET" && url.pathname === "/oauth/callback") {
-      if (!(await gateUtilityRoute())) return;
+      // Browser callback (from Blackboard redirect) must work without API auth.
+      // The state+cookie binding provides CSRF protection for browser flows.
+      // JSON programmatic flow still requires utility route auth (handled above).
+      const format = url.searchParams.get("format");
+      const isBrowserCallback = format !== "json";
+
+      if (!isBrowserCallback && !(await gateUtilityRoute())) return;
+
       const error = url.searchParams.get("error");
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
