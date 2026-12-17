@@ -58,50 +58,50 @@ describe("registered MCP tools (stdio)", () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => `${tool.name} ${sha(tool)}`))
       .toMatchInlineSnapshot(`
-      [
-        "get_my_courses 808fc13754dd5f7a",
-        "list_courses ba19f2440e0736d0",
-        "get_upcoming_assignments ec0bfe64fd298a97",
-        "get_my_grades bd364b309d3b6d4d",
-        "get_course_content 4820f4f1158008f7",
-        "get_course_contents 5dba4d640e242e62",
-        "get_assignment_feedback 8f8ed55ea25c8a96",
-        "get_announcements 879a012ca905678d",
-        "create_assignment_submission 6819142ea6b2d12b",
-        "list_roster 144d34902ff67b6b",
-        "get_grades 778b19694da02e56",
-        "get_submission_status 8795aa0ba19fd602",
-        "get_grade_distribution 7ec4f66c7efa66ae",
-        "get_discussion_summary 6b2301b4f9c6f1a6",
-        "get_at_risk_students 910aae21f2aeb245",
-        "draft_announcement d9d724a6c435f079",
-        "search_course_materials cfb1a80f34b0fad9",
-        "list_users f6e39209bdc3ff59",
-        "get_user 39810077f4e7962f",
-        "list_enrollments 4c31a25819961046",
-        "create_enrollment b9ecfd77fa0aaf5c",
-        "update_enrollment 07d484961707001a",
-        "delete_enrollment 4defb379e85bb57f",
-        "list_audit_logs 7ed82a55ee3405e4",
-        "get_my_children e049a5490305321f",
-        "get_children_courses b8e822c081a4b921",
-        "get_children_grades 801d02fb47a9d935",
-        "get_children_upcoming_assignments 6c86dc42c7094d09",
-        "get_children_announcements e91fe1ca3a0e9197",
-        "create_assignment 1ca9e7cd81b7d9f1",
-        "create_grade_column d00e7562286c79b6",
-        "update_grade e8d4c8c3feaf2b08",
-        "delete_grade 4a81963200c41038",
-        "exempt_grade 175417e5a87e8f40",
-        "get_grade_column c111bb681f02dc25",
-        "list_webhook_subscriptions 765d3d792be71c8d",
-        "get_webhook_subscription 3db5c99e749517c8",
-        "create_webhook_subscription 9e33595f15b120ac",
-        "update_webhook_subscription 4a7e0420f51940ea",
-        "delete_webhook_subscription ec68f3dfcf3bd4dc",
-      ]
-    `);
-    expect(sha(tools)).toMatchInlineSnapshot(`"4a5a5cf31266e284"`);
+        [
+          "get_my_courses b815914990623b20",
+          "list_courses 06c26e6bc0e70268",
+          "get_upcoming_assignments ec0bfe64fd298a97",
+          "get_my_grades d4dddedae3788afb",
+          "get_course_content 4820f4f1158008f7",
+          "get_course_contents 5dba4d640e242e62",
+          "get_assignment_feedback c45e90ac7f9657eb",
+          "get_announcements b8ba0c19a22e5ad2",
+          "create_assignment_submission 14e5295a35fca230",
+          "list_roster 144d34902ff67b6b",
+          "get_grades 778b19694da02e56",
+          "get_submission_status 8795aa0ba19fd602",
+          "get_grade_distribution 7ec4f66c7efa66ae",
+          "get_discussion_summary 6b2301b4f9c6f1a6",
+          "get_at_risk_students 910aae21f2aeb245",
+          "draft_announcement d9d724a6c435f079",
+          "search_course_materials cfb1a80f34b0fad9",
+          "list_users f6e39209bdc3ff59",
+          "get_user 39810077f4e7962f",
+          "list_enrollments 4c31a25819961046",
+          "create_enrollment b9ecfd77fa0aaf5c",
+          "update_enrollment 07d484961707001a",
+          "delete_enrollment 4defb379e85bb57f",
+          "list_audit_logs 7ed82a55ee3405e4",
+          "get_my_children e049a5490305321f",
+          "get_children_courses b8e822c081a4b921",
+          "get_children_grades 801d02fb47a9d935",
+          "get_children_upcoming_assignments 6c86dc42c7094d09",
+          "get_children_announcements e91fe1ca3a0e9197",
+          "create_assignment 1ca9e7cd81b7d9f1",
+          "create_grade_column d00e7562286c79b6",
+          "update_grade e8d4c8c3feaf2b08",
+          "delete_grade 4a81963200c41038",
+          "exempt_grade 175417e5a87e8f40",
+          "get_grade_column c111bb681f02dc25",
+          "list_webhook_subscriptions 765d3d792be71c8d",
+          "get_webhook_subscription 3db5c99e749517c8",
+          "create_webhook_subscription 9e33595f15b120ac",
+          "update_webhook_subscription 4a7e0420f51940ea",
+          "delete_webhook_subscription ec68f3dfcf3bd4dc",
+        ]
+      `);
+    expect(sha(tools)).toMatchInlineSnapshot(`"3ad1c65feb645b74"`);
   });
 
   it("registers the course resource", async () => {
@@ -418,7 +418,7 @@ describe("HTTP routes with an API key", () => {
       .split("\n")
       .find((line) => line.startsWith("data:"))!;
     expect(sha(JSON.parse(data.slice(5)).result.tools)).toMatchInlineSnapshot(
-      `"dd1a56dd4c033236"`,
+      `"6612b1d91641f4fe"`,
     );
   });
 });
