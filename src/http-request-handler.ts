@@ -233,19 +233,16 @@ export function createRequestHandler(
     // ── OAuth callback ──
     if (req.method === "GET" && url.pathname === "/oauth/callback") {
       const stateParam = url.searchParams.get("state");
-      let needsAuth = false;
+      let needsAuth = true;
       if (stateParam) {
         const { pendingFlows } = await import("./oauth.js");
         const pendingFlow = pendingFlows.get(stateParam);
         // Programmatic flow (no browserBinding) requires utility route auth.
         // Browser-bound flow (has browserBinding) stays open with cookie check.
         needsAuth = Boolean(pendingFlow && !pendingFlow.browserBinding);
-      } else {
-        // No state = invalid, but let the downstream handler deal with it.
-        needsAuth = true;
       }
 
-      if (needsAuth && !(await gateUtilityRoute())) return;
+      if (!needsAuth || !(await gateUtilityRoute())) return;
 
       const error = url.searchParams.get("error");
       const code = url.searchParams.get("code");
