@@ -232,17 +232,24 @@ export function createRequestHandler(
 
     // ── OAuth callback ──
     if (req.method === "GET" && url.pathname === "/oauth/callback") {
-      // Browser callback (from Blackboard redirect) must work without API auth.
-      // The state+cookie binding provides CSRF protection for browser flows.
-      // JSON programmatic flow still requires utility route auth (handled above).
-      const format = url.searchParams.get("format");
-      const isBrowserCallback = format !== "json";
+      const stateParam = url.searchParams.get("state");
+      let needsAuth = false;
+      if (stateParam) {
+        const { pendingFlows } = await import("./oauth.js");
+        const pendingFlow = pendingFlows.get(stateParam);
+        // Programmatic flow (no browserBinding) requires utility route auth.
+        // Browser-bound flow (has browserBinding) stays open with cookie check.
+        needsAuth = Boolean(pendingFlow && !pendingFlow.browserBinding);
+      } else {
+        // No state = invalid, but let the downstream handler deal with it.
+        needsAuth = true;
+      }
 
-      if (!isBrowserCallback && !(await gateUtilityRoute())) return;
+      if (needsAuth && !(await gateUtilityRoute())) return;
 
       const error = url.searchParams.get("error");
       const code = url.searchParams.get("code");
-      const state = url.searchParams.get("state");
+      const state = stateParam;
 
       if (error) {
         res.writeHead(400, { "Content-Type": "application/json" });
