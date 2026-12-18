@@ -126,8 +126,16 @@ export function createRequestHandler(
       }
     };
 
-    // ── Health ──
+    // ── Liveness probe (no auth, for container health checks) ──
+    if (req.method === "GET" && url.pathname === "/health/live") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ status: "ok" }));
+      return;
+    }
+
+    // ── Health (auth-gated for external access) ──
     if (req.method === "GET" && url.pathname === "/health") {
+      if (!(await gateUtilityRoute())) return;
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ status: "ok" }));
       return;
@@ -154,16 +162,13 @@ export function createRequestHandler(
 
     // ── OAuth authorization code flow ──
     if (req.method === "GET" && url.pathname === "/oauth/authorize") {
-      // The browser redirect flow must work for real users without API
-      // headers, so it stays open (pending flows are capped). The JSON
-      // variant is programmatic and follows the utility-route gate.
-      if (
-        url.searchParams.get("format") === "json" &&
-        !(await gateUtilityRoute())
-      ) {
-        return;
-      }
-      const bindToBrowser = url.searchParams.get("format") !== "json";
+      // Browser-initiated flow: allow without API auth for browser navigation.
+      // JSON format (programmatic) still requires utility route auth.
+      const format = url.searchParams.get("format");
+      const bindToBrowser = format !== "json";
+
+      if (!bindToBrowser && !(await gateUtilityRoute())) return;
+
       if (bindToBrowser) {
         // The cookie is host-only, so start the flow on the host the
         // authorization server will send the browser back to.
@@ -198,7 +203,6 @@ export function createRequestHandler(
         }
         throw flowError;
       }
-      const format = url.searchParams.get("format");
 
       if (format === "json") {
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -226,10 +230,25 @@ export function createRequestHandler(
       return;
     }
 
+    // ── OAuth callback ──
     if (req.method === "GET" && url.pathname === "/oauth/callback") {
+      const stateParam = url.searchParams.get("state");
+      let needsAuth = false;
+      if (stateParam) {
+        const { pendingFlows } = await import("./oauth.js");
+        const pendingFlow = pendingFlows.get(stateParam);
+        // Only valid pending flows that are programmatic (no browserBinding) need auth.
+        // Browser-bound flows (has browserBinding) and invalid states skip auth.
+        if (pendingFlow) {
+          needsAuth = !pendingFlow.browserBinding;
+        }
+      }
+
+      if (needsAuth && !(await gateUtilityRoute())) return;
+
       const error = url.searchParams.get("error");
       const code = url.searchParams.get("code");
-      const state = url.searchParams.get("state");
+      const state = stateParam;
 
       if (error) {
         res.writeHead(400, { "Content-Type": "application/json" });

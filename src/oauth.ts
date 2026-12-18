@@ -48,7 +48,7 @@ const MAX_PENDING_FLOWS = 100;
 // One client may not hold more than this many pending flows, so it cannot
 // use up the global capacity on its own.
 const MAX_PENDING_FLOWS_PER_CLIENT = 10;
-const pendingFlows = new Map<string, OAuthPendingFlow>();
+export const pendingFlows = new Map<string, OAuthPendingFlow>();
 const oauthSessions = new Map<string, OAuthSessionRecord>();
 
 function toBase64Url(value: Buffer): string {
