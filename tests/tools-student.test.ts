@@ -139,6 +139,10 @@ describe("student tools", () => {
       "../src/tools/student.js"
     );
 
+    const { onActivityEvent } = await import("../src/events.js");
+    const viewed: unknown[] = [];
+    const off = onActivityEvent((event) => viewed.push(event));
+
     bbClientMock.getCourseContent.mockResolvedValue([
       { id: "1", title: "Week 1 Intro", body: "Welcome to biology" },
       { id: "2", title: "Lab", body: "Microscope setup" },
@@ -161,6 +165,12 @@ describe("student tools", () => {
     expect(filteredParsed[0].type).toBe("unknown");
     expect(filteredParsed[0].available).toBe("Unknown");
     expect(aliasParsed).toHaveLength(2);
+    off();
+    // One event per call: the alias must not emit twice.
+    expect(viewed).toEqual([
+      expect.objectContaining({ type: "course_viewed", userId: "u1", courseId: "course-a" }),
+      expect.objectContaining({ type: "course_viewed", userId: "u1", courseId: "course-a" }),
+    ]);
   });
 
   it("get_assignment_feedback returns not-found message when column has no grade", async () => {

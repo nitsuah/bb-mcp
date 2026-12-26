@@ -1,6 +1,7 @@
 /**
  * Normalized Blackboard activity-event schema for downstream event ingestion.
  */
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 /** Supported normalized Blackboard activity event types. */
@@ -59,4 +60,44 @@ export type ActivityEvent = z.infer<typeof ActivityEventSchema>;
 export function parseActivityEvent(input: unknown): ActivityEvent | null {
   const result = ActivityEventSchema.safeParse(input);
   return result.success ? result.data : null;
+}
+
+type ActivityEventListener = (event: ActivityEvent) => void;
+
+const listeners = new Set<ActivityEventListener>();
+
+/**
+ * Subscribe to activity events emitted by this process.
+ *
+ * @param listener - Called synchronously for each emitted event.
+ * @returns A function that removes the listener.
+ */
+export function onActivityEvent(listener: ActivityEventListener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/**
+ * Emit a `course_viewed` event. A failing listener never fails the read.
+ *
+ * @param userId - Server-asserted identity of the viewer.
+ * @param courseId - Course whose content was retrieved.
+ */
+export function emitCourseViewed(userId: string, courseId: string): void {
+  const event: ActivityEvent = {
+    type: "course_viewed",
+    eventId: randomUUID(),
+    occurredAt: new Date().toISOString(),
+    userId,
+    courseId,
+  };
+  for (const listener of listeners) {
+    try {
+      listener(event);
+    } catch (error) {
+      console.error("Activity event listener failed:", error);
+    }
+  }
 }
