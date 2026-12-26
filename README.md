@@ -449,6 +449,7 @@ This format is suitable for ingestion by log aggregators such as Datadog, CloudW
 bb_mcp_tool_calls_total{tool="get_my_courses"} 42
 bb_mcp_tool_errors_total{tool="get_my_grades"} 1
 bb_mcp_tool_avg_duration_ms{tool="get_upcoming_assignments"} 238
+bb_mcp_course_views_total 17
 ```
 
 Set `METRICS_PUSH_URL` to push to a Prometheus push gateway every 60 seconds.
