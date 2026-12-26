@@ -47,11 +47,15 @@ export function getMetricsText(): string {
   const lines: string[] = [
     "# HELP bb_mcp_tool_calls_total Total number of tool invocations",
     "# TYPE bb_mcp_tool_calls_total counter",
+    "# HELP bb_mcp_course_views_total Total number of course views",
+    "# TYPE bb_mcp_course_views_total counter",
   ];
 
   for (const [name, s] of stats) {
     lines.push(`bb_mcp_tool_calls_total{tool="${name}"} ${s.calls}`);
   }
+
+  lines.push(`bb_mcp_course_views_total ${stats.has('course_views') ? stats.get('course_views').calls : 0}`);
 
   lines.push("# HELP bb_mcp_tool_errors_total Total number of tool errors");
   lines.push("# TYPE bb_mcp_tool_errors_total counter");
