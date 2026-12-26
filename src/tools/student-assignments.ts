@@ -8,6 +8,7 @@ import {
   parseIdentity,
 } from "../auth.js";
 import { CALLER_IDENTITY_DESCRIPTION } from "../caller-identity-schema.js";
+import { emitCourseViewed } from "../events.js";
 import { withMetrics } from "../metrics.js";
 import type { BbAssignment } from "../types.js";
 
@@ -135,6 +136,7 @@ export const getCourseContentHandler = withMetrics(
     }
 
     const content = await bbClient.getCourseContent(args.courseId);
+    emitCourseViewed(identity.userId, args.courseId);
 
     let items = content;
     if (args.searchQuery) {
