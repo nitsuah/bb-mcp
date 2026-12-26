@@ -55,7 +55,7 @@ export function getMetricsText(): string {
     lines.push(`bb_mcp_tool_calls_total{tool="${name}"} ${s.calls}`);
   }
 
-  lines.push(`bb_mcp_course_views_total ${stats.has('course_views') ? stats.get('course_views').calls : 0}`);
+  lines.push(`bb_mcp_course_views_total ${stats.get('course_views')?.calls ?? 0}`);
 
   lines.push("# HELP bb_mcp_tool_errors_total Total number of tool errors");
   lines.push("# TYPE bb_mcp_tool_errors_total counter");
