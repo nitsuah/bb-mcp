@@ -66,6 +66,15 @@ export function getMetricsText(): string {
     lines.push(`bb_mcp_tool_avg_duration_ms{tool="${name}"} ${avg}`);
   }
 
+  // Add course view telemetry event
+  lines.push("# HELP bb_mcp_course_views_total Course views count");
+  lines.push("# TYPE bb_mcp_course_views_total counter");
+  for (const [name, s] of stats) {
+    if (name === "course_view") {
+      lines.push(`bb_mcp_course_views_total{tool="${name}"} ${s.calls}`);
+    }
+  }
+
   return lines.join("\n") + "\n";
 }
 
@@ -127,4 +136,10 @@ export function withMetrics<T extends unknown[], R>(
       recordToolCall(toolName, Date.now() - start, error);
     }
   };
+}
+
+// Emit course_view event during course content retrieval
+export function recordCourseView(): void {
+  const s = getOrCreate("course_view");
+  s.calls++;
 }
