@@ -17,6 +17,7 @@ describe("ActivityEventSchema", () => {
     { ...base, type: "submission.created", courseId: "course-1", assignmentId: "assignment-1" },
     { ...base, type: "login.recorded" },
     { ...base, type: "course.updated", courseId: "course-1", changed: ["name"] },
+    { ...base, type: "course_viewed", courseId: "course-1" },
   ])("accepts a valid $type event", (event) => {
     expect(ActivityEventSchema.safeParse(event).success).toBe(true);
     expect(parseActivityEvent(event)).toEqual(event);
@@ -38,13 +39,19 @@ describe("ActivityEventSchema", () => {
     expect(parseActivityEvent({ ...base, type: "course.updated", courseId: "course-1", changed: [] })).toBeNull();
   });
 
-  it("exposes the four supported event types", () => {
-    expect(ACTIVITY_EVENT_TYPES).toHaveLength(4);
+  it("rejects a course view without a course ID", () => {
+    expect(parseActivityEvent({ ...base, type: "course_viewed" })).toBeNull();
+    expect(parseActivityEvent({ ...base, type: "course_viewed", courseId: "" })).toBeNull();
+  });
+
+  it("exposes the five supported event types", () => {
+    expect(ACTIVITY_EVENT_TYPES).toHaveLength(5);
     expect(ACTIVITY_EVENT_TYPES).toEqual([
       "grade.posted",
       "submission.created",
       "login.recorded",
       "course.updated",
+      "course_viewed",
     ]);
   });
 });

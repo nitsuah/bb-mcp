@@ -9,6 +9,7 @@ export const ACTIVITY_EVENT_TYPES = [
   "submission.created",
   "login.recorded",
   "course.updated",
+  "course_viewed",
 ] as const;
 
 /** Union of supported activity event type names. */
@@ -39,6 +40,10 @@ export const ActivityEventSchema = z.discriminatedUnion("type", [
     type: z.literal("course.updated"),
     courseId: z.string().min(1),
     changed: z.array(z.string().min(1)).min(1),
+  }),
+  baseEvent.extend({
+    type: z.literal("course_viewed"),
+    courseId: z.string().min(1),
   }),
 ]);
 
