@@ -10,6 +10,7 @@ import {
 } from "./auth.js";
 import { getVerifiedIdentity } from "./request-identity.js";
 import type { BbCourse } from "./types.js";
+import { emitTelemetryEvent } from "./telemetry.js";
 
 export interface CourseResourceClient extends CourseMembershipLookup {
   getCourse(courseId: string): Promise<BbCourse>;
@@ -34,6 +35,7 @@ export async function readCourseResource(
   checkAuthorization(authCtx);
   await checkCourseMemberEntitlement(authCtx, client);
   const course = await client.getCourse(courseId);
+  emitTelemetryEvent('course_viewed');
   return {
     contents: [
       {
