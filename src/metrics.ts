@@ -66,6 +66,13 @@ export function getMetricsText(): string {
     lines.push(`bb_mcp_tool_avg_duration_ms{tool="${name}"} ${avg}`);
   }
 
+  // NEW: track course view events
+  lines.push("# HELP bb_mcp_course_views_total Total number of course views");
+  lines.push("# TYPE bb_mcp_course_views_total counter");
+  for (const [name, s] of stats) {
+    lines.push(`bb_mcp_course_views_total{tool="${name}"} ${s.calls}`);
+  }
+
   return lines.join("\n") + "\n";
 }
 
