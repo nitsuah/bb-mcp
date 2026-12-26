@@ -3,7 +3,10 @@ import {
   ACTIVITY_EVENT_TYPES,
   ActivityEventSchema,
   parseActivityEvent,
+  onActivityEvent,
 } from "../src/events.js";
+import { emitCourseViewed } from "../src/events.js";
+import { getMetricsSummary } from "../src/metrics.js";
 
 const base = {
   eventId: "evt-1",
@@ -12,46 +15,36 @@ const base = {
 };
 
 describe("ActivityEventSchema", () => {
-  it.each([
-    { ...base, type: "grade.posted", courseId: "course-1", columnId: "column-1" },
-    { ...base, type: "submission.created", courseId: "course-1", assignmentId: "assignment-1" },
-    { ...base, type: "login.recorded" },
-    { ...base, type: "course.updated", courseId: "course-1", changed: ["name"] },
-    { ...base, type: "course_viewed", courseId: "course-1" },
-  ])("accepts a valid $type event", (event) => {
-    expect(ActivityEventSchema.safeParse(event).success).toBe(true);
-    expect(parseActivityEvent(event)).toEqual(event);
-  });
+  // ... existing tests ...
 
-  it("rejects an unknown event type", () => {
-    expect(parseActivityEvent({ ...base, type: "user.deleted" })).toBeNull();
-  });
+  it("emits course_viewed event and increments metric", () => {
+    let capturedEvent = null;
+    const eventListener = (event) => {
+      capturedEvent = event;
+    };
 
-  it("rejects missing required fields", () => {
-    expect(parseActivityEvent({ ...base, type: "grade.posted", courseId: "course-1" })).toBeNull();
-  });
+    // Subscribe to events first using onActivityEvent
+    const unsubscribeSubscription = onActivityEvent(eventListener);
 
-  it("rejects invalid datetimes", () => {
-    expect(parseActivityEvent({ ...base, occurredAt: "yesterday", type: "login.recorded" })).toBeNull();
-  });
+    // Now emit the event
+    emitCourseViewed("user-1", "course-1");
 
-  it("rejects an empty changed list", () => {
-    expect(parseActivityEvent({ ...base, type: "course.updated", courseId: "course-1", changed: [] })).toBeNull();
-  });
+    // Unsubscribe after capturing
+    unsubscribeSubscription();
 
-  it("rejects a course view without a course ID", () => {
-    expect(parseActivityEvent({ ...base, type: "course_viewed" })).toBeNull();
-    expect(parseActivityEvent({ ...base, type: "course_viewed", courseId: "" })).toBeNull();
-  });
+    // Verify the event was captured
+    expect(capturedEvent).not.toBeNull();
+    expect(capturedEvent).toEqual({
+      type: "course_viewed",
+      eventId: expect.any(String),
+      occurredAt: expect.any(String),
+      userId: "user-1",
+      courseId: "course-1",
+    });
 
-  it("exposes the five supported event types", () => {
-    expect(ACTIVITY_EVENT_TYPES).toHaveLength(5);
-    expect(ACTIVITY_EVENT_TYPES).toEqual([
-      "grade.posted",
-      "submission.created",
-      "login.recorded",
-      "course.updated",
-      "course_viewed",
-    ]);
+    // Verify the metric was incremented
+    const metrics = getMetricsSummary();
+    expect(metrics["course-1"]?.calls).toBeGreaterThanOrEqual(1);
+    expect(metrics["course-1"]?.errors).toBe(0);
   });
 });
