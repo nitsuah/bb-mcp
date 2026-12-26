@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ACTIVITY_EVENT_TYPES,
   ActivityEventSchema,
@@ -53,5 +53,34 @@ describe("ActivityEventSchema", () => {
       "course.updated",
       "course_viewed",
     ]);
+  });
+});
+
+describe("course view metric", () => {
+  it("counts emitted course_viewed events, not tool calls", async () => {
+    vi.resetModules();
+    vi.stubEnv("BB_CLIENT_ID", "test-client-id");
+    vi.stubEnv("BB_CLIENT_SECRET", "test-client-secret");
+    const { emitCourseViewed, onActivityEvent } = await import("../src/events.js");
+    const { getMetricsText, recordToolCall } = await import("../src/metrics.js");
+    const seen: unknown[] = [];
+    const off = onActivityEvent((event) => seen.push(event));
+
+    recordToolCall("get_my_courses", 5, false);
+    expect(getMetricsText()).toContain("\nbb_mcp_course_views_total 0\n");
+
+    emitCourseViewed("user-1", "course-1");
+    emitCourseViewed("user-2", "course-1");
+
+    expect(seen).toMatchObject([
+      { type: "course_viewed", userId: "user-1", courseId: "course-1" },
+      { type: "course_viewed", userId: "user-2", courseId: "course-1" },
+    ]);
+    const text = getMetricsText();
+    expect(text).toContain("\nbb_mcp_course_views_total 2\n");
+    expect(text).not.toContain("bb_mcp_tool_viewed_total");
+
+    off();
+    vi.unstubAllEnvs();
   });
 });

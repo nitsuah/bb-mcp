@@ -1,12 +1,13 @@
 /**
  * Lightweight metrics collector.
  *
- * Tracks per-tool call counts, latencies, and errors.
+ * Tracks per-tool call counts, latencies, and errors, plus course views.
  * Exposes a Prometheus-compatible text format at /metrics.
  * Optionally pushes to a Prometheus push gateway if METRICS_PUSH_URL is set.
  */
 
 import { config } from "./config.js";
+import { onActivityEvent } from "./events.js";
 import { scrubMcpToolResult } from "./output-scrub.js";
 import { withTrace } from "./trace.js";
 
@@ -18,6 +19,11 @@ interface ToolStats {
 }
 
 const stats = new Map<string, ToolStats>();
+
+let courseViews = 0;
+onActivityEvent((event) => {
+  if (event.type === "course_viewed") courseViews++;
+});
 
 function getOrCreate(toolName: string): ToolStats {
   if (!stats.has(toolName)) {
@@ -53,11 +59,9 @@ export function getMetricsText(): string {
     lines.push(`bb_mcp_tool_calls_total{tool="${name}"} ${s.calls}`);
   }
 
-  lines.push("# HELP bb_mcp_tool_viewed_total Total number of course views");
-  lines.push("# TYPE bb_mcp_tool_viewed_total counter");
-  for (const [name, s] of stats) {
-    lines.push(`bb_mcp_tool_viewed_total{tool="${name}"} ${s.calls}`);
-  }
+  lines.push("# HELP bb_mcp_course_views_total Course content reads");
+  lines.push("# TYPE bb_mcp_course_views_total counter");
+  lines.push(`bb_mcp_course_views_total ${courseViews}`);
 
   lines.push("# HELP bb_mcp_tool_errors_total Total number of tool errors");
   lines.push("# TYPE bb_mcp_tool_errors_total counter");
