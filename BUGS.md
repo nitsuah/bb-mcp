@@ -1,5 +1,5 @@
 # Bugs
 
-> Generated from open `bot:journey` / `bot:review` issues in [nitsuah/bb-mcp](https://github.com/nitsuah/bb-mcp/issues). Don’t edit this file by hand: fix or close the issue. Updated 2026-12-25 by [the nightly journey run](https://github.com/nitsuah/bb-mcp/actions/runs/51749427903).
+> Generated from open `bot:journey` / `bot:review` issues in [nitsuah/bb-mcp](https://github.com/nitsuah/bb-mcp/issues). Don’t edit this file by hand: fix or close the issue. Updated 2026-12-26 by [the nightly journey run](https://github.com/nitsuah/bb-mcp/actions/runs/51917081306).
 
 No open bot issues. 🎉
