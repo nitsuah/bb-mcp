@@ -53,6 +53,12 @@ export function getMetricsText(): string {
     lines.push(`bb_mcp_tool_calls_total{tool="${name}"} ${s.calls}`);
   }
 
+  lines.push("# HELP bb_mcp_tool_viewed_total Total number of course views");
+  lines.push("# TYPE bb_mcp_tool_viewed_total counter");
+  for (const [name, s] of stats) {
+    lines.push(`bb_mcp_tool_viewed_total{tool="${name}"} ${s.calls}`);
+  }
+
   lines.push("# HELP bb_mcp_tool_errors_total Total number of tool errors");
   lines.push("# TYPE bb_mcp_tool_errors_total counter");
   for (const [name, s] of stats) {
