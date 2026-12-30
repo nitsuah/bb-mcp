@@ -23,6 +23,11 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+    ignore:
+      # typescript 7 breaks npm ci (ERESOLVE): typescript-eslint 8 caps its
+      # peer dep below 6.1. Remove once typescript-eslint supports 7.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'chore(deps)'
 
