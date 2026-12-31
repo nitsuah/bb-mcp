@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Security: require `minimatch` 11.0.25 or later, clearing the moderate advisories in the lint toolchain. No runtime dependency changes.
 - Events: add a `course_viewed` activity event type with a course ID payload (#276).
 - Metrics: `bb_mcp_course_views_total` counts course content reads from `course_viewed` events. It replaces `bb_mcp_tool_viewed_total`, which repeated every tool's call count (#275).
 - Refactor: split `src/tools/student.ts` into `student-courses.ts`, `student-assignments.ts`, `student-grades.ts`, `student-announcements.ts`, `student-submissions.ts`; barrel re-export in `student.ts` (#264).
